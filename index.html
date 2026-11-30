@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Progress Track">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Progress Track</title>
 <style id="lib-leaflet-css">/* required styles */
 
@@ -4239,6 +4242,19 @@ function welcome() {
     buttons: [{ label: 'Close' }, { label: 'Start aligning', cls: 'primary', onClick: () => { Align.enable(); } }] });
 }
 
+/* ---- service worker (offline app shell) ---- */
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  if (!window.isSecureContext || location.protocol === 'file:') return;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    setInterval(() => reg.update().catch(() => { }), 60 * 60 * 1000);
+  }).catch(e => console.warn('Service worker registration failed:', e));
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) UI.toast('A new app version is ready.', { action: 'Reload', onAction: () => location.reload(), timeout: 15000 });
+  });
+}
+
 /* ---- startup ---- */
 function bindUI() {
   $('#tbLocate').onclick = () => GPS.centerOnMe();
@@ -4276,6 +4292,7 @@ window.addEventListener('error', e => { if (e && e.message && !/ResizeObserver/.
 window.addEventListener('unhandledrejection', e => { const r = e.reason; if (r && r.name === 'AbortError') return; UI.toast('Unexpected error: ' + errMsg(r), { type: 'error', timeout: 8000 }); });
 
 async function init() {
+  registerSW();
   try { await DB.open(); }
   catch (e) { DB.disabled = true; setTimeout(() => UI.banner('db', 'Device storage (IndexedDB) is unavailable: <b>nothing will be saved</b>. ' + esc(errMsg(e)) + ' (Private tab? If opened as a file, try another browser.)', 'bad'), 300); }
   if (!DB.disabled) {
