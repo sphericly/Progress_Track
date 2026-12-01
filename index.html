@@ -1419,7 +1419,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
    ========================================================================= */
 
 /* == 1. Constants and helpers ============================================ */
-const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.8.0', schema: 1 };
+const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.9.0', schema: 1 };
 const HOTEL = { lat: 36.858694, lng: 31.014583, label: "36°51'31.3\"N 31°00'52.5\"E" };
 const GEO = JSON.parse(document.getElementById('geo-data').textContent);
 const KROKI_URL = 'data:image/jpeg;base64,' + document.getElementById('kroki-data').textContent.trim();
@@ -6385,15 +6385,25 @@ const DropImport = {
   }
 };
 /* === 13d. Raster map export (PNG) ==========================================
-   Draws what is visible on the map right now into a 3840×2160 or 1920×1080 PNG:
+   Draws what is visible on the map right now into a 3840×2160 / 1920×1080 PNG (landscape or portrait):
    base map or own orthophotos / rasters, layout plan, PDF plans, outside mask, the shown
-   feature layers (status filter applied), points, number labels. On top: progress box,
+   feature layers (status filter applied), points, number labels (placed inside the polygon when they
+   fit, otherwise outside on a free spot with a leader line). On top: progress box,
    north arrow, scale bar, export date / time and the logo "eng_logo_dikey.png" (same
    folder as index.html; left out if the file is missing). */
 const MapExport = {
   SIZES: { uhd: { w: 3840, h: 2160, tag: '4K' }, fhd: { w: 1920, h: 1080, tag: 'FHD' } },
   MONTHS: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   LOGO_URL: 'eng_logo_dikey.png',
+  /** label sizes in frame pixels (×k in the image) */
+  LBL: {
+    small: { poly: { fs: 9.5, lh: 12.5, bw: 1.5, bwT: 2.2, pad: 7, min: 16, r: 5 }, road: { fs: 8.5, lh: 11.5, bw: 1.2, pad: 6, min: 15, r: 4 }, pt: 0.82 },
+    normal: { poly: { fs: 12.5, lh: 18, bw: 2, bwT: 3, pad: 10, min: 22, r: 7 }, road: { fs: 11, lh: 15, bw: 1.5, pad: 8, min: 22, r: 5 }, pt: 1 }
+  },
+  defaultCredit() {
+    const r = [...Rasters.items.values()].find(it => MapUI.map.hasLayer(it.layer)) || [...Rasters.items.values()][0], d = r && r.rec.created ? new Date(r.rec.created) : new Date();
+    return `Orthophoto data acquired by Surveyhands on ${d.getDate()} ${this.MONTHS[d.getMonth()]} ${d.getFullYear()}.`;
+  },
   loadLogo() {
     return new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth ? im : null); im.onerror = () => res(null); im.src = this.LOGO_URL; });
   },
@@ -6409,7 +6419,7 @@ const MapExport = {
       if (ll.length) {
         const P = ll.map(q => map.project(q, 0)), xs = P.map(p => p.x), ys = P.map(p => p.y);
         const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-        const z = Math.log2(Math.min((cw * 0.86) / Math.max(1e-9, x1 - x0), (ch * 0.80) / Math.max(1e-9, y1 - y0)));
+        const z = Math.log2(Math.min((cw * 0.86) / Math.max(1e-9, x1 - x0), (ch * (ch > cw ? 0.72 : 0.80)) / Math.max(1e-9, y1 - y0)));
         return { center: map.unproject(L.point((x0 + x1) / 2, (y0 + y1) / 2), 0), z: clamp(z, 3, 22) };
       }
     }
@@ -6418,7 +6428,8 @@ const MapExport = {
   },
   async render(o, prog) {
     this.tainted = 0;
-    const map = MapUI.map, S = this.SIZES[o.size] || this.SIZES.fhd, W = S.w, H = S.h, k = W / 1920, cw = W / k, ch = H / k;
+    const map = MapUI.map, S = this.SIZES[o.size] || this.SIZES.fhd, port = o.orient === 'portrait', W = port ? S.h : S.w, H = port ? S.w : S.h, k = Math.max(W, H) / 1920, cw = W / k, ch = H / k;
+    const sz = this.LBL[o.lblSize] || this.LBL.small;
     const { center, z } = this.frame(o.extent, cw, ch);
     const org = map.project(center, z).subtract(L.point(cw / 2, ch / 2));
     const P = q => { const p = map.project(q, z); return [(p.x - org.x) * k, (p.y - org.y) * k]; };
@@ -6459,7 +6470,9 @@ const MapExport = {
     step(70, 'Map image: buildings, paths…');
     const sel0 = Feat.sel; Feat.sel = null;   // no selection highlight in the image
     const shown = kind => map.hasLayer(Feat.groups[kind]) ? Feat.list(kind).filter(f => { const lo = Feat.L.get(f.id); return lo && lo.main && Feat.groups[kind].hasLayer(lo.main); }) : [];
-    const labels = [];
+    const labels = [], polys = [], roads = [];
+    const bbOf = pts => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { x0, y0, x1, y1 }; };
+    const inView = bb => bb.x1 > 0 && bb.y1 > 0 && bb.x0 < W && bb.y0 < H;
     try {
       for (const kind of ['area', 'building', 'road', 'tech', 'room', 'boundary']) {
         for (const f of shown(kind)) {
@@ -6468,7 +6481,8 @@ const MapExport = {
             const s = f.status | 0;
             this.stroke(ctx, pts, false, { color: '#111', weight: 9, opacity: 0.6 }, k);
             this.stroke(ctx, pts, false, { color: SC[s], weight: 5, opacity: 1, dashArray: s === 1 ? '10 6' : null }, k);
-            labels.push({ at: P(lineMid(f.ll)), text: String(f.code || '?'), cls: 'road', s });
+            const R = { pts, bb: bbOf(pts) }; roads.push(R);
+            if (inView(R.bb)) labels.push({ anchor: P(lineMid(f.ll)), text: String(f.code || '?'), cls: 'road', s, road: R });
           } else if (kind === 'boundary') {
             this.stroke(ctx, pts, true, { color: '#000', weight: 7, opacity: 0.55 }, k);
             this.stroke(ctx, pts, true, { color: '#ff2bd6', weight: 3.5, opacity: 1, dashArray: '12 8' }, k);
@@ -6478,14 +6492,16 @@ const MapExport = {
             ctx.globalAlpha = st.fillOpacity == null ? 0.2 : st.fillOpacity;
             ctx.fillStyle = m ? this.pattern(ctx, m[1], +m[2], k) : st.fillColor; ctx.fill(); ctx.restore();
             this.stroke(ctx, pts, true, st, k);
-            labels.push({ at: P(labelPoint(f.ll)), text: String(f.num != null ? f.num : '?'), cls: kind, s: f.status | 0 });
+            let a2 = 0; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a2 += (pts[j][0] + pts[i][0]) * (pts[j][1] - pts[i][1]);
+            const Q = { pts, bb: bbOf(pts), area: Math.abs(a2 / 2), hard: kind !== 'area', kind }; polys.push(Q);
+            if (inView(Q.bb)) labels.push({ anchor: P(labelPoint(f.ll)), text: String(f.num != null ? f.num : '?'), cls: kind, s: f.status | 0, poly: Q });
           }
         }
       }
     } finally { Feat.sel = sel0; }
     // 7. points (marker pane)
     step(80, 'Map image: points');
-    const vis = Settings.v.visibleTypes || TYPE_ORDER, sym = new Map(), ptLabels = [];
+    const vis = Settings.v.visibleTypes || TYPE_ORDER, sym = new Map(), ptLabels = [], fixed = [];
     for (const p of Points.list()) {
       if (!vis.includes(p.type) || !map.hasLayer(Points.groups[p.type])) continue;
       const [x, y] = P([p.lat, p.lon]); if (x < -200 * k || y < -200 * k || x > W + 200 * k || y > H + 200 * k) continue;
@@ -6494,23 +6510,27 @@ const MapExport = {
       const im = sym.get(key), [ax, ay] = SYM_ANCHOR[p.type], s = 28 * k;
       if (im) { ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 2.5 * k; ctx.drawImage(im, x - ax * k, y - ay * k, s, s); ctx.restore(); }
       const stt = Points.photoStatus(p), badge = stt.optional ? (stt.have ? { t: stt.have + ' ph', bg: '#e3f2fd', fg: '#0d2a4d' } : null) : { t: `${stt.have}/${stt.need}`, bg: stt.done ? '#c8e6c9' : '#ffe0b2', fg: stt.done ? '#0f3d12' : '#6d2a00' };
-      ptLabels.push([x - ax * k + 30 * k, y - ay * k + 1 * k, p.code, badge]);
+      const lx = x - ax * k + 30 * k * sz.pt, ly = y - ay * k + 1 * k;
+      ptLabels.push([lx, ly, p.code, badge]);
+      fixed.push({ x0: x - ax * k, y0: y - ay * k, x1: x - ax * k + s, y1: y - ay * k + s }, this.pointLabel(ctx, lx, ly, p.code, badge, k, sz.pt, true));
     }
-    // 8. number labels, then the point labels on top (always readable)
-    if (o.labels) for (const l of labels) this.featLabel(ctx, l, k);
-    for (const [x, y, code, badge] of ptLabels) this.pointLabel(ctx, x, y, code, badge, k);
-    // 9. overlays
-    step(90, 'Map image: legend');
-    this.progressBox(ctx, k, 24 * k, 24 * k);
-    this.northArrow(ctx, k, W - 24 * k, 24 * k);
+    // 8. overlays are measured first so that labels keep clear of them
     const logo = await this.loadLogo();
     const mpp = 40075016.686 * Math.cos(center.lat * Math.PI / 180) / (256 * Math.pow(2, z)) / k;   // metres per image pixel
-    this.infoBox(ctx, k, W, H, mpp, logo, attr);
+    fixed.push(this.progressBox(ctx, k, 24 * k, 24 * k, true), this.northArrow(ctx, k, W - 24 * k, 24 * k, true), ...this.infoBox(ctx, k, W, H, mpp, logo, attr, o, true));
+    // 9. number labels (inside if they fit, else outside with a leader line), point labels on top
+    if (o.labels) { step(86, 'Map image: labels'); this.drawLabels(ctx, labels, polys, roads, fixed, k, W, H, sz); }
+    for (const [x, y, code, badge] of ptLabels) this.pointLabel(ctx, x, y, code, badge, k, sz.pt);
+    // 10. overlays
+    step(92, 'Map image: legend');
+    this.progressBox(ctx, k, 24 * k, 24 * k);
+    this.northArrow(ctx, k, W - 24 * k, 24 * k);
+    this.infoBox(ctx, k, W, H, mpp, logo, attr, o);
     step(97, 'Map image: PNG');
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     cv.width = cv.height = 0;
     if (!blob) throw new Error('Could not create the PNG (out of memory?). Try 1920 × 1080.');
-    return { blob, logo: !!logo, tainted: this.tainted };
+    return { blob, logo: !!logo, tainted: this.tainted, w: W, h: H };
   },
   /** tiles of a grid layer (base map / GeoTIFF raster) at the right zoom for the image resolution */
   async drawGrid(ctx, layer, z, k, org, W, H, prog, p0, p1) {
@@ -6578,29 +6598,115 @@ const MapExport = {
   },
   rrect(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); },
   font(px, w = 800) { return `${w} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; },
-  /** number label like .fl (centred box) */
-  featLabel(ctx, l, k) {
-    const road = l.cls === 'road', fs = (road ? 11 : 12.5) * k, lh = (road ? 15 : 18) * k, bw = (l.cls === 'tech' || l.cls === 'room' ? 3 : road ? 1.5 : 2) * k;
-    ctx.save(); ctx.font = this.font(fs);
-    const tw = ctx.measureText(l.text).width, w = Math.max(22 * k, tw + (road ? 8 : 10) * k) + bw * 2, h = lh + bw * 2, x = l.at[0] - w / 2, y = l.at[1] - h / 2;
+  labelSize(ctx, l, k, sz) {
+    const road = l.cls === 'road', q = road ? sz.road : sz.poly, bw = (l.cls === 'tech' || l.cls === 'room' ? q.bwT : q.bw) * k;
+    ctx.save(); ctx.font = this.font(q.fs * k); const tw = ctx.measureText(l.text).width; ctx.restore();
+    return { w: Math.max(q.min * k, tw + q.pad * k) + bw * 2, h: q.lh * k + bw * 2, bw, fs: q.fs * k, r: q.r * k };
+  },
+  /** number label like .fl (box centred on l.at) */
+  featLabel(ctx, l, k, sz) {
+    const m = this.labelSize(ctx, l, k, sz), road = l.cls === 'road', w = m.w, h = m.h, bw = m.bw, x = l.at[0] - w / 2, y = l.at[1] - h / 2;
+    ctx.save(); ctx.font = this.font(m.fs);
     let bg = 'rgba(255,255,255,.94)', fg = '#111', bc = ['#b71c1c', '#b08f00', '#1b5e20'][l.s] || '#111';
     if (l.s === 1) bg = '#fff9d6'; if (l.s === 2) bg = '#e8f5e9';
     if (l.cls === 'tech' || l.cls === 'room') { bg = l.cls === 'tech' ? '#1565c0' : '#7b1fa2'; fg = '#fff'; bc = ['#e53935', '#fdd835', '#43a047'][l.s]; }
-    this.rrect(ctx, x, y, w, h, (road ? 5 : 7) * k); ctx.fillStyle = bg; ctx.fill();
-    if (l.cls === 'area') ctx.setLineDash([4 * k, 3 * k]);
-    ctx.lineWidth = bw; ctx.strokeStyle = bc; this.rrect(ctx, x + bw / 2, y + bw / 2, w - bw, h - bw, (road ? 5 : 7) * k - bw / 2); ctx.stroke();
+    this.rrect(ctx, x, y, w, h, m.r); ctx.fillStyle = bg; ctx.fill();
+    if (l.cls === 'area') ctx.setLineDash([3 * k, 2 * k]);
+    ctx.lineWidth = bw; ctx.strokeStyle = bc; this.rrect(ctx, x + bw / 2, y + bw / 2, w - bw, h - bw, Math.max(1, m.r - bw / 2)); ctx.stroke();
     ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l.text, l.at[0], l.at[1] + 0.5 * k);
     ctx.restore();
   },
-  /** point code label like .mk-lbl */
-  pointLabel(ctx, x, y, code, badge, k) {
+  /** point code label like .mk-lbl (f = size factor); dry: only return its box */
+  pointLabel(ctx, x, y, code, badge, k0, f = 1, dry) {
+    const k = k0 * f;
     ctx.save(); ctx.font = this.font(13 * k);
     const tw = ctx.measureText(code).width; ctx.font = this.font(11 * k); const bw = badge ? ctx.measureText(badge.t).width + 8 * k + 4 * k : 0;
     const w = tw + bw + 12 * k + 3 * k, h = 18 * k + 5 * k;
+    if (dry) { ctx.restore(); return { x0: x, y0: y, x1: x + w, y1: y + h }; }
     this.rrect(ctx, x, y, w, h, 6 * k); ctx.fillStyle = 'rgba(255,255,255,.93)'; ctx.fill(); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#000'; ctx.stroke();
     ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.font = this.font(13 * k); ctx.fillText(code, x + 7.5 * k, y + h / 2 + 0.5 * k);
     if (badge) { const bx = x + 7.5 * k + tw + 4 * k; this.rrect(ctx, bx, y + 4 * k, bw - 4 * k, h - 8 * k, 4 * k); ctx.fillStyle = badge.bg; ctx.fill(); ctx.fillStyle = badge.fg; ctx.font = this.font(11 * k); ctx.fillText(badge.t, bx + 4 * k, y + h / 2 + 0.5 * k); }
     ctx.restore();
+  },
+  G: {
+    pip(x, y, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; },
+    ov(a, b, m = 0) { return a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m; },
+    seg(ax, ay, bx, by, r) {   // Liang-Barsky: does segment a-b touch rectangle r?
+      let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
+      for (const [p, q] of [[-dx, ax - r.x0], [dx, r.x1 - ax], [-dy, ay - r.y0], [dy, r.y1 - ay]]) {
+        if (p === 0) { if (q < 0) return false; } else { const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } }
+      }
+      return true;
+    },
+    edges(r, pts, closed) { const n = pts.length; for (let i = 0; i < (closed ? n : n - 1); i++) { const a = pts[i], b = pts[(i + 1) % n]; if (this.seg(a[0], a[1], b[0], b[1], r)) return true; } return false; },
+    hits(r, Q) { return this.ov(r, Q.bb) && (this.pip((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, Q.pts) || this.edges(r, Q.pts, true)); },
+    inside(r, Q) { return [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]].every(([x, y]) => this.pip(x, y, Q.pts)) && !this.edges(r, Q.pts, true); }
+  },
+  /** place + draw the number labels: no label covers another label, a point, a legend card or a polygon */
+  drawLabels(ctx, items, polys, roads, fixed, k, W, H, sz) {
+    const G = this.G, placed = fixed.filter(Boolean), gap = 1.5 * k, edge = 4 * k;
+    const box = (cx, cy, it) => ({ x0: cx - it.w / 2, y0: cy - it.h / 2, x1: cx + it.w / 2, y1: cy + it.h / 2 });
+    const free = r => r.x0 >= edge && r.y0 >= edge && r.x1 <= W - edge && r.y1 <= H - edge && !placed.some(o => G.ov(r, o, gap));
+    const polyHits = (r, skip) => { let c = 0; for (const Q of polys) if (!(skip && skip.has(Q)) && G.hits(r, Q)) c += Q.hard ? 1 : 0.25; return c; };
+    const roadHits = r => { let c = 0; for (const R of roads) if (G.ov(r, R.bb) && G.edges(r, R.pts, false)) c++; return c; };
+    for (const it of items) { const m = this.labelSize(ctx, it, k, sz); it.w = m.w; it.h = m.h; }
+    const polyItems = items.filter(it => it.poly), roadItems = items.filter(it => it.road);
+    // polygons that contain this one (a technical area / room inside a building): its label may sit on them
+    for (const it of polyItems) it.hosts = new Set(polys.filter(P => P !== it.poly && P.area > it.poly.area && G.pip(it.anchor[0], it.anchor[1], P.pts)));
+    // 1) inside its own polygon (not over a polygon lying inside it, e.g. a room in a building)
+    for (const it of polyItems.slice().sort((a, b) => b.poly.area - a.poly.area)) {
+      const Q = it.poly, bw = Q.bb.x1 - Q.bb.x0, bh = Q.bb.y1 - Q.bb.y0; if (bw < it.w || bh < it.h) continue;
+      const skip = new Set([Q, ...it.hosts]);
+      const st = Math.max(3 * k, it.h * 0.6), cands = [it.anchor];
+      for (let y = Q.bb.y0 + it.h / 2; y <= Q.bb.y1 - it.h / 2; y += st) for (let x = Q.bb.x0 + it.w / 2; x <= Q.bb.x1 - it.w / 2; x += st) cands.push([x, y]);
+      cands.sort((a, b) => Math.hypot(a[0] - it.anchor[0], a[1] - it.anchor[1]) - Math.hypot(b[0] - it.anchor[0], b[1] - it.anchor[1]));
+      for (const c of cands.slice(0, 150)) {
+        const r = box(c[0], c[1], it); if (!G.inside(r, Q) || !free(r) || polyHits(r, skip) > 0) continue;
+        it.at = c; placed.push(r); break;
+      }
+    }
+    // 2) outside, next to the polygon / on the path, on a free spot (leader line to the polygon)
+    const around = (bb, it) => {
+      const out = [], cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, hw = it.w / 2, hh = it.h / 2;
+      for (const d of [2, 7, 14, 24, 36, 52, 72, 96].map(v => v * k)) {
+        const e = d * 0.7;
+        out.push([d, cx, bb.y0 - d - hh], [d, bb.x1 + d + hw, cy], [d, cx, bb.y1 + d + hh], [d, bb.x0 - d - hw, cy],
+          [d, bb.x1 + e + hw, bb.y0 - e - hh], [d, bb.x1 + e + hw, bb.y1 + e + hh], [d, bb.x0 - e - hw, bb.y1 + e + hh], [d, bb.x0 - e - hw, bb.y0 - e - hh]);
+      }
+      return out;
+    };
+    const best = (cands, it) => {
+      let b = null;
+      for (const [d, x, y] of cands) {
+        const r = box(x, y, it); if (!free(r)) continue;
+        const cost = d / k + 400 * polyHits(r, it.hosts) + 25 * roadHits(r);
+        if (!b || cost < b.cost) b = { cost, x, y, r };
+        if (b.cost < 200) break;   // nearest spot that covers no polygon
+      }
+      return b;
+    };
+    for (const it of polyItems.filter(it => !it.at).sort((a, b) => a.poly.area - b.poly.area)) {
+      const b = best(around(it.poly.bb, it), it);
+      if (b) { it.at = [b.x, b.y]; it.leader = true; placed.push(b.r); } else it.at = it.anchor;
+    }
+    for (const it of roadItems) {
+      const pts = it.road.pts, len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const at = f => { const t = f * len[len.length - 1]; let i = 1; while (i < len.length - 1 && len[i] < t) i++; const u = (t - len[i - 1]) / Math.max(1e-9, len[i] - len[i - 1]); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u]; };
+      const along = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88].map((f, i) => { const p = at(f); return [i * 3 * k, p[0], p[1]]; });
+      let b = best(along, it);
+      if (!b) { const m = at(0.5); b = best(around({ x0: m[0], y0: m[1], x1: m[0], y1: m[1] }, it), it); if (b) { it.leader = true; it.anchor = m; } }
+      if (b) { it.at = [b.x, b.y]; placed.push(b.r); } else it.at = it.anchor;
+    }
+    // leader lines under the labels
+    ctx.save(); ctx.lineCap = 'round';
+    for (const it of items) if (it.leader && it.at) {
+      const r = box(it.at[0], it.at[1], it), [ax, ay] = it.anchor, ex = clamp(ax, r.x0, r.x1), ey = clamp(ay, r.y0, r.y1);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3 * k; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2 * k; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ax, ay, 2.4 * k, 0, Math.PI * 2); ctx.fillStyle = '#111'; ctx.fill(); ctx.lineWidth = 1.2 * k; ctx.strokeStyle = '#fff'; ctx.stroke();
+    }
+    ctx.restore();
+    for (const it of items) if (it.at) this.featLabel(ctx, it, k, sz);
   },
   card(ctx, x, y, w, h, k) {
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10 * k; ctx.shadowOffsetY = 2 * k;
@@ -6608,10 +6714,11 @@ const MapExport = {
     ctx.save(); this.rrect(ctx, x, y, w, h, 12 * k); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.stroke(); ctx.restore();
   },
   /** same figures as the progress card (top left) */
-  progressBox(ctx, k, x, y) {
+  progressBox(ctx, k, x, y, dry) {
     const S = Progress.compute(), bOnly = Settings.v.hudRows === 'b', rows = [['Buildings', S.b, 'building']];
     if (!bOnly) { rows.push(['Paths', S.r, 'road']); if (Settings.v.weights.a > 0 && S.a.n) rows.push(['Areas', S.a, 'area']); if (S.t.n) rows.push(['Technical areas', S.t, 'tech']); if (S.m.n) rows.push(['Rooms', S.m, 'room']); }
     const w = 400 * k, rh = 30 * k, h = (128 + rows.length * 30 + 34) * k;
+    if (dry) return { x0: x, y0: y, x1: x + w, y1: y + h };
     this.card(ctx, x, y, w, h, k);
     const L0 = x + 18 * k; let cy = y + 30 * k;
     ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#111'; ctx.font = this.font(20 * k, 850);
@@ -6640,8 +6747,9 @@ const MapExport = {
     ctx.restore();
   },
   fit(ctx, t, w) { t = String(t); if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; },
-  northArrow(ctx, k, right, top) {
-    const w = 76 * k, h = 104 * k, x = right - w, y = top; this.card(ctx, x, y, w, h, k);
+  northArrow(ctx, k, right, top, dry) {
+    const w = 76 * k, h = 104 * k, x = right - w, y = top; if (dry) return { x0: x, y0: y, x1: x + w, y1: y + h };
+    this.card(ctx, x, y, w, h, k);
     const cx = x + w / 2, ty = y + 14 * k, by = y + 76 * k, hw = 17 * k;
     ctx.save();
     ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx - hw, by); ctx.lineTo(cx, by - 14 * k); ctx.closePath(); ctx.fillStyle = '#111'; ctx.fill();
@@ -6650,31 +6758,40 @@ const MapExport = {
     ctx.fillStyle = '#111'; ctx.font = this.font(20 * k, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText('N', cx, y + h - 8 * k);
     ctx.restore();
   },
-  /** bottom left: scale bar + date / time + CRS; bottom right: logo; attribution along the bottom edge */
-  infoBox(ctx, k, W, H, mpp, logo, attr) {
+  /** bottom left: scale bar, data credit, date / time, CRS; bottom right: logo (white card or transparent); attribution */
+  infoBox(ctx, k, W, H, mpp, logo, attr, o = {}, dry) {
     const target = 220 * k * mpp, e = Math.pow(10, Math.floor(Math.log10(target))), nice = [1, 2, 5, 10].map(m => m * e).filter(v => v <= target).pop() || e;
     const barW = nice / mpp, fmt = v => v >= 1000 ? +(v / 1000).toFixed(2) + ' km' : +v.toFixed(v < 1 ? 2 : 0) + ' m';
-    const w = Math.max(barW + 40 * k, 430 * k), h = 112 * k, x = 24 * k, y = H - h - 30 * k;
+    const credit = String(o.credit || '').trim();
+    ctx.save(); ctx.font = this.font(12 * k, 600); const cwid = credit ? ctx.measureText(credit).width : 0; ctx.restore();
+    const w = Math.min(W * 0.62, Math.max(barW + 40 * k, 430 * k, cwid + 36 * k)), h = (credit ? 132 : 112) * k, x = 24 * k, y = H - h - 30 * k;
+    let lr = null;
+    if (logo) {   // height about 11 % of the shorter image side
+      const lh = 0.11 * Math.min(W, H), lw = logo.naturalWidth * lh / logo.naturalHeight, pd = o.logoBg === 'none' ? 0 : 12 * k;
+      lr = { x0: W - 24 * k - lw - pd * 2, y0: H - 30 * k - lh - pd * 2, lw, lh, pd }; lr.x1 = lr.x0 + lw + pd * 2; lr.y1 = lr.y0 + lh + pd * 2;
+    }
+    if (dry) return [{ x0: x, y0: y, x1: x + w, y1: y + h }, lr, { x0: 0, y0: H - 24 * k, x1: W, y1: H }];
     this.card(ctx, x, y, w, h, k);
     ctx.save(); const L0 = x + 18 * k, by = y + 26 * k, bh = 9 * k;
     for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#111'; ctx.fillRect(L0 + barW * i / 4, by, barW / 4, bh); }
     ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#111'; ctx.strokeRect(L0, by, barW, bh);
     ctx.fillStyle = '#111'; ctx.font = this.font(13 * k, 800); ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left'; ctx.fillText('0', L0 - 3 * k, by - 6 * k); ctx.textAlign = 'center'; ctx.fillText(fmt(nice / 2), L0 + barW / 2, by - 6 * k); ctx.fillText(fmt(nice), L0 + barW, by - 6 * k);
-    ctx.textAlign = 'left'; ctx.font = this.font(15 * k, 800); ctx.fillText('Exported ' + this.dateText(), L0, y + 66 * k);
+    ctx.textAlign = 'left'; let ty = y + 66 * k;
+    if (credit) { ctx.fillStyle = '#333'; ctx.font = this.font(12 * k, 600); ctx.fillText(this.fit(ctx, credit, w - 36 * k), L0, by + bh + 19 * k); ty += 20 * k; }
+    ctx.fillStyle = '#111'; ctx.font = this.font(15 * k, 800); ctx.fillText('Exported ' + this.dateText(), L0, ty);
     const crs = CRS.current(); ctx.fillStyle = '#555'; ctx.font = this.font(12.5 * k, 600);
-    ctx.fillText(this.fit(ctx, `${APP.name} · ${crs.name}${crs.zone ? ' / ' + crs.zone : ''}`, w - 36 * k), L0, y + 92 * k);
+    ctx.fillText(this.fit(ctx, `${APP.name} · ${crs.name}${crs.zone ? ' / ' + crs.zone : ''}`, w - 36 * k), L0, ty + 26 * k);
     ctx.restore();
-    let lw = 0;
-    if (logo) {   // logo card, bottom right; height about 11 % of the image
-      const lh = 0.11 * H, s = lh / logo.naturalHeight; lw = logo.naturalWidth * s;
-      const pd = 12 * k, cx0 = W - 24 * k - lw - pd * 2, cy0 = H - 30 * k - lh - pd * 2;
-      this.card(ctx, cx0, cy0, lw + pd * 2, lh + pd * 2, k); ctx.drawImage(logo, cx0 + pd, cy0 + pd, lw, lh); lw += pd * 2 + 24 * k;
+    if (lr) {
+      if (lr.pd) this.card(ctx, lr.x0, lr.y0, lr.x1 - lr.x0, lr.y1 - lr.y0, k);
+      ctx.drawImage(logo, lr.x0 + lr.pd, lr.y0 + lr.pd, lr.lw, lr.lh);
     }
     if (attr.length) {
-      ctx.save(); ctx.font = this.font(11 * k, 500); const t = this.fit(ctx, attr.join(' | '), W - lw - 60 * k);
-      const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(W - lw - tw - 12 * k - 24 * k, H - 22 * k, tw + 12 * k, 18 * k);
-      ctx.fillStyle = '#222'; ctx.textBaseline = 'middle'; ctx.fillText(t, W - lw - tw - 6 * k - 24 * k, H - 13 * k); ctx.restore();
+      // along the bottom edge, below the cards
+      ctx.save(); ctx.font = this.font(11 * k, 500); const t = this.fit(ctx, attr.join(' | '), W - 60 * k);
+      const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(W - tw - 12 * k - 24 * k, H - 24 * k, tw + 12 * k, 19 * k);
+      ctx.fillStyle = '#222'; ctx.textBaseline = 'middle'; ctx.fillText(t, W - tw - 6 * k - 24 * k, H - 14.5 * k); ctx.restore();
     }
   }
 };
@@ -7393,15 +7510,21 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
       <label class="check"><input type="checkbox" id="exImg"> 5. Raster map image (PNG) <span class="hint">(the layers that are on now, e.g. your orthophoto, with north arrow, scale bar, progress, date and logo)</span></label>
       <div id="exImgOpt" style="margin-left:34px" hidden>
         <div class="grid2">
-          <label class="fld"><span>Size</span><select id="exImgSize"><option value="uhd">3840 × 2160 (4K)</option><option value="fhd">1920 × 1080 (Full HD)</option></select></label>
+          <label class="fld"><span>Size</span><select id="exImgSize"><option value="uhd">4K (3840 × 2160)</option><option value="fhd">Full HD (1920 × 1080)</option></select></label>
+          <label class="fld"><span>Orientation</span><select id="exImgOri"><option value="portrait">Portrait (vertical)</option><option value="landscape">Landscape (horizontal)</option></select></label>
           <label class="fld"><span>Area</span><select id="exImgExt"><option value="view">Current map view</option><option value="work">Whole work area</option></select></label>
+          <label class="fld"><span>Number labels</span><select id="exImgLblSize"><option value="small">Small</option><option value="normal">Normal</option><option value="off">Off</option></select></label>
+          <label class="fld"><span>Logo background</span><select id="exImgLogo"><option value="white">White card</option><option value="none">Transparent</option></select></label>
         </div>
-        <label class="check"><input type="checkbox" id="exImgLbl" checked> Number labels of buildings / paths</label>
+        <label class="fld"><span>Data credit line (under the scale bar, empty = none)</span><input type="text" id="exImgCredit" maxlength="160"></label>
+        <p class="hint">Labels go inside a polygon when they fit, otherwise next to it with a thin leader line, never on top of another label or polygon.</p>
       </div>
       ${size > 300 * 1048576 ? '<div class="note-box warn">Large project: building a ZIP needs a lot of memory on tablets. If it fails, export photos separately.</div>' : ''}
       <h3>Results</h3><div class="list" id="exRes"><div class="hint">Nothing exported yet.</div></div>`;
     const ph = $('#exPh', body); ph.addEventListener('change', () => { $('#exPhOpt', body).hidden = !ph.checked; });
     const im = $('#exImg', body); im.addEventListener('change', () => { $('#exImgOpt', body).hidden = !im.checked; });
+    { const v = Settings.v.exportImg || {}; $('#exImgSize', body).value = v.size || 'uhd'; $('#exImgOri', body).value = v.orient || 'portrait'; $('#exImgExt', body).value = v.extent || 'view';
+      $('#exImgLblSize', body).value = v.lblSize || 'small'; $('#exImgLogo', body).value = v.logoBg || 'white'; $('#exImgCredit', body).value = v.credit != null ? v.credit : MapExport.defaultCredit(); }
     const res = $('#exRes', body);
     const addResult = (blob, name, auto = true) => {
       if (res.querySelector('.hint')) res.innerHTML = '';
@@ -7437,8 +7560,11 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
         }
         if (want.html) addResult(await this.snapshot(rows, prog), base + '_snapshot.html');
         if (want.img) {
-          const size = $('#exImgSize', body).value, r = await MapExport.render({ size, extent: $('#exImgExt', body).value, labels: $('#exImgLbl', body).checked }, prog);
-          addResult(r.blob, `${base}_map_${MapExport.SIZES[size].tag}.png`);
+          const io = { size: $('#exImgSize', body).value, orient: $('#exImgOri', body).value, extent: $('#exImgExt', body).value, lblSize: $('#exImgLblSize', body).value,
+            logoBg: $('#exImgLogo', body).value, credit: $('#exImgCredit', body).value.trim() };
+          Settings.set('exportImg', io);
+          const r = await MapExport.render(Object.assign({}, io, { labels: io.lblSize !== 'off' }), prog);
+          addResult(r.blob, `${base}_map_${MapExport.SIZES[io.size].tag}${io.orient === 'portrait' ? '_portrait' : ''}.png`);
           if (!r.logo) UI.toast(`Logo not found: put "${MapExport.LOGO_URL}" in the same folder as index.html.`, { type: 'warn', timeout: 8000 });
           if (r.tainted) UI.toast(`${r.tainted} base-map tile(s) could not be used in the image (server does not allow it). Download the area for offline use first.`, { type: 'warn', timeout: 9000 });
         }
