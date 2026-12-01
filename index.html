@@ -1419,7 +1419,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
    ========================================================================= */
 
 /* == 1. Constants and helpers ============================================ */
-const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.6.0', schema: 1 };
+const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.8.0', schema: 1 };
 const HOTEL = { lat: 36.858694, lng: 31.014583, label: "36°51'31.3\"N 31°00'52.5\"E" };
 const GEO = JSON.parse(document.getElementById('geo-data').textContent);
 const KROKI_URL = 'data:image/jpeg;base64,' + document.getElementById('kroki-data').textContent.trim();
@@ -5905,7 +5905,7 @@ const FeatImport = {
     const crs = GeoImport.readCrs(gj), base = name.split('/').pop(), md = gj.metadata || {};
     let hint = null; for (const [re, k] of this.KIND_RE) if (re.test(base)) { hint = k; break; }
     if (!hint && Array.isArray(md.status_labels) && md.status_labels[0] === ST.road[0]) hint = 'road';
-    const items = [], skipped = {}; let points = 0, holes = 0, multi = 0;
+    const items = [], skipped = {}, ptFeats = []; let points = 0, holes = 0, multi = 0;
     const skip = r => { skipped[r] = (skipped[r] || 0) + 1; };
     const conv = c => {
       if (!Array.isArray(c) || c.length < 2 || c[0] == null || c[1] == null || !isFinite(c[0]) || !isFinite(c[1])) return null;
@@ -5938,7 +5938,7 @@ const FeatImport = {
       else if (g.type === 'MultiPolygon') polys = g.coordinates;
       else if (g.type === 'LineString') lines = [g.coordinates];
       else if (g.type === 'MultiLineString') lines = g.coordinates;
-      else if (g.type === 'Point' || g.type === 'MultiPoint') { points++; return; }
+      else if (g.type === 'Point' || g.type === 'MultiPoint') { points++; if (g.type === 'Point') ptFeats.push(f); return; }
       else return skip(g.type + ' geometry');
       if (!Array.isArray(polys || lines)) return skip('empty geometry');
       // kind of this feature
@@ -5973,11 +5973,11 @@ const FeatImport = {
         hist: k ? [] : hist, created: iso(P.created), photoFiles: k ? [] : photoFiles
       }));
     });
-    return { name, items, skipped, total: feats.length, points, holes, multi, crs };
+    return { name, items, skipped, ptFeats, total: feats.length, points, holes, multi, crs };
   },
   /** Read the chosen files: ZIPs (GeoJSON + photos) and GeoJSON files. */
   async load(files, prog) {
-    const sets = [], photos = new Map(), byBase = new Map();
+    const sets = [], photos = new Map(), byBase = new Map(); let pkg = 0;
     for (const file of files) {
       if (prog.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
       const isZip = /\.zip$/i.test(file.name) || /zip/i.test(file.type || '');
@@ -5986,6 +5986,8 @@ const FeatImport = {
         sets.push(this.parse(await file.text(), file.name)); continue;
       }
       let zip; try { zip = await JSZip.loadAsync(file); } catch (e) { throw new Error(`"${file.name}" could not be opened as a ZIP file.`); }
+      const bases = new Set(Object.keys(zip.files).filter(n => !/(^|\/)(__MACOSX\/|\._)/.test(n)).map(n => n.toLowerCase().split('/').pop()));
+      if (bases.has('points.geojson') && (bases.has('buildings.geojson') || bases.has('paths.geojson'))) pkg++;
       for (const e of Object.values(zip.files)) {
         if (e.dir || /(^|\/)(__MACOSX\/|\._)/.test(e.name)) continue;
         const n = e.name.toLowerCase();
@@ -5996,7 +5998,7 @@ const FeatImport = {
         }
       }
     }
-    return { sets, photos, byBase, label: files.map(f => f.name).join(', ') };
+    return { sets, photos, byBase, label: files.map(f => f.name).join(', '), pkg: files.length === 1 && pkg === 1 };
   },
   photoEntry(L, path) {
     const p = String(path).toLowerCase().replace(/\\/g, '/'), k = p.replace(/^.*?(^|\/)photos\//, 'photos/');
@@ -6031,17 +6033,17 @@ const FeatImport = {
     if (!rest.length) return;
     const prog = UI.progress('Reading files…'); let src;
     try { prog.set(30, rest.map(f => f.name).join(', ')); src = await this.load(rest, prog); } finally { prog.close(); }
-    const items = src.sets.flatMap(s => s.items), pts = src.sets.reduce((a, s) => a + s.points, 0);
+    const items = src.sets.flatMap(s => s.items), pts = src.sets.reduce((a, s) => a + s.points, 0), ptFeats = src.sets.flatMap(s => s.ptFeats);
     const skippedAll = {}; for (const s of src.sets) for (const [r, n] of Object.entries(s.skipped)) skippedAll[r] = (skippedAll[r] || 0) + n;
-    const ptsNote = pts ? `${pts} point(s) were found; they are not imported here (use + → Import GeoJSON (points)).` : '';
-    if (!items.length) throw new Error('No buildings, areas or paths found in ' + src.label + '.' + (Object.keys(skippedAll).length ? '\n' + Object.entries(skippedAll).map(([r, n]) => `${n} × ${r}`).join('\n') : '') + (ptsNote ? '\n' + ptsNote : ''));
+    const ptsNote = pts ? `${pts} point(s) were found; ${src.pkg ? 'they are imported only with "Replace everything"' : 'they are not imported here (use + → Import GeoJSON (points))'}.` : '';
+    if (!items.length && !(src.pkg && ptFeats.length)) throw new Error('No buildings, areas or paths found in ' + src.label + '.' + (Object.keys(skippedAll).length ? '\n' + Object.entries(skippedAll).map(([r, n]) => `${n} × ${r}`).join('\n') : '') + (ptsNote ? '\n' + ptsNote : ''));
     const hasAuto = items.some(it => !it.kind), hasBnd = items.some(it => it.kind === 'boundary');
     const nPhotos = items.reduce((a, it) => a + it.photoFiles.filter(p => this.photoEntry(src, p)).length, 0);
     const cnt = (arr, k) => arr.filter(x => x === k).length;
     const fileList = h('ul', { class: 'hint', style: 'margin:4px 0 8px;padding-left:20px' }, src.sets.filter(s => s.items.length || s.points).map(s => {
       const k = s.items.map(it => it.kind), bits = [];
       for (const [kk, l] of [['building', 'building'], ['area', 'area'], ['tech', 'technical area'], ['room', 'room'], ['road', 'path'], ['boundary', 'boundary']]) { const n = cnt(k, kk); if (n) bits.push(`${n} ${l}${n > 1 ? 's' : ''}`); }
-      if (cnt(k, null)) bits.push(`${cnt(k, null)} polygon(s) without a type`); if (s.points) bits.push(`${s.points} point(s), not imported`);
+      if (cnt(k, null)) bits.push(`${cnt(k, null)} polygon(s) without a type`); if (s.points) bits.push(`${s.points} point(s)`);
       return h('li', {}, h('span', { class: 'mono' }, s.name), ': ', bits.join(', ') || 'nothing', s.crs ? ` (converted from ${s.crs.name})` : '');
     }));
     const autoSel = h('select', {}, h('option', { value: 'building' }, 'Buildings'), h('option', { value: 'tech' }, 'Technical areas'), h('option', { value: 'room' }, 'Rooms'), h('option', { value: 'area' }, 'Areas'));
@@ -6066,9 +6068,13 @@ const FeatImport = {
       cPrune.disabled = !P.prune.length; if (!P.prune.length) cPrune.checked = false;
     };
     autoSel.onchange = update; update();
-    const body = h('div', {},
-      h('p', {}, 'Read from ', h('b', {}, src.label), ':'), fileList,
-      hasAuto ? h('label', { class: 'fld' }, h('span', {}, 'Import polygons without a type as'), autoSel) : null,
+    // full export package: replace everything (default) or merge
+    const featPh = items.reduce((a, it) => a + it.photoFiles.filter(p => this.photoEntry(src, p)).length, 0);
+    const ptPh = ptFeats.reduce((a, f) => a + this.pointPhotoList(f.properties || {}).filter(x => this.photoEntry(src, 'photos/' + x.file)).length, 0);
+    const curF = Feat.list().filter(f => f.kind !== 'boundary'), curP = Points.list();
+    const curPh = curF.reduce((a, f) => a + (f.photos || []).length, 0) + curP.reduce((a, p) => a + (p.photos || []).length, 0);
+    const rRepl = h('input', { type: 'radio', name: 'fiMode', value: 'replace', checked: true }), rMerge = h('input', { type: 'radio', name: 'fiMode', value: 'merge' });
+    const mergeBox = h('div', {},
       sum,
       h('h3', {}, 'Matching features'),
       h('label', { class: 'check' }, cGeom, 'Replace the shape with the one in the file'),
@@ -6078,12 +6084,173 @@ const FeatImport = {
       hasBnd ? h('label', { class: 'check' }, cBnd, 'Replace the work-area boundary with the one in the file') : null,
       nPhotos ? h('label', { class: 'check' }, cPh, `Attach the ${nPhotos} photo(s) in the ZIP (identical photos are not added twice)`) : null,
       h('label', { class: 'check' }, cPrune, pruneTxt),
+      h('p', { class: 'hint' }, 'New and reshaped features are no longer bound to the layout plan.'));
+    const replBox = h('div', {}, h('div', { class: 'note-box warn', html: `<b>Everything on the map is replaced by this package.</b><br>
+      Deleted on this device: <b>${curF.length}</b> buildings / areas / technical areas / rooms / paths and <b>${curP.length}</b> point(s)${curPh ? ` with <b>${curPh}</b> photo(s)` : ''}.<br>
+      Loaded from the ZIP: <b>${items.filter(it => (it.kind || autoSel.value) !== 'boundary').length}</b> features, <b>${ptFeats.length}</b> points and <b>${featPh + ptPh}</b> photo(s), with their statuses, history, numbers and IDs.<br>
+      <span class="hint">Kept: work-area boundary${hasBnd ? ' (replaced by the one in the ZIP)' : ''}, layout plan alignment, PDF plans, rasters, offline map and settings.</span>` }));
+    const sync = () => { const r = src.pkg && rRepl.checked; replBox.hidden = !r; mergeBox.hidden = r; };
+    rRepl.onchange = rMerge.onchange = sync;
+    const body = h('div', {},
+      h('p', {}, 'Read from ', h('b', {}, src.label), ':'), fileList,
+      src.pkg ? h('div', { class: 'note-box acc' }, h('b', {}, 'This is a complete export package.'),
+        h('label', { class: 'check' }, rRepl, h('span', {}, h('b', {}, 'Replace everything'), ' – afterwards the map shows only what is in this ZIP (recommended for a package)')),
+        h('label', { class: 'check' }, rMerge, h('span', {}, h('b', {}, 'Merge'), ' – update matching buildings / paths, add new ones, keep the rest (points are not imported)'))) : null,
+      hasAuto ? h('label', { class: 'fld' }, h('span', {}, 'Import polygons without a type as'), autoSel) : null,
+      replBox, mergeBox,
       warn.length ? h('div', { class: 'note-box warn', style: 'white-space:pre-line' }, warn.join('\n')) : null,
-      h('p', { class: 'hint' }, 'New and reshaped features are no longer bound to the layout plan. The whole import can be undone afterwards.'));
-    const go = await new Promise(r => UI.modal({ title: 'Import buildings / paths', wide: true, body, onClose: v => r(v === true),
+      h('p', { class: 'hint' }, 'The whole import can be undone afterwards (Undo import).'));
+    sync();
+    const go = await new Promise(r => UI.modal({ title: src.pkg ? 'Open export package' : 'Import buildings / paths', wide: true, body, onClose: v => r(v === true),
       buttons: [{ label: 'Cancel', value: false }, { label: 'Import', cls: 'primary', value: true }] }));
     if (!go) return;
+    if (src.pkg && rRepl.checked) return this.replace(items, autoSel.value, ptFeats, src, warn.filter(w => w !== ptsNote), { boundary: cBnd.checked });
+    if (!items.length) return UI.toast('The package has no buildings / paths to merge.', { type: 'warn' });
     await this.apply(P, { geom: cGeom.checked, attrs: cAttr.checked, status: stSel.value, prune: cPrune.checked, photos: nPhotos > 0 && cPh.checked, boundary: cBnd.checked }, src, warn);
+  },
+  /** photos of an exported point: properties.photos [{file, role, ...}] or photo_files "A_close.jpg;A_wide.jpg" */
+  pointPhotoList(P) {
+    if (Array.isArray(P.photos)) return P.photos.filter(x => x && x.file);
+    return String(P.photo_files || '').split(';').map(x => x.trim()).filter(Boolean).map(file => ({ file }));
+  },
+  /** thumbnail + size of an image blob (null if it cannot be decoded) */
+  async thumbOf(blob, edge) {
+    try { const im = await Photos.decode(blob), th = await Photos.shrink(im, edge, 0.72), w = im.naturalWidth || im.width, hh = im.naturalHeight || im.height; if (im.close) im.close(); return { thumb: th.blob, w, h: hh }; }
+    catch (e) { return null; }
+  },
+  /** "Replace everything": delete all features (except the boundary) and points with their photos, load the package. Undoable. */
+  async replace(items, autoKind, ptFeats, src, warn, o) {
+    if (Edit.id) Edit.stop(); if (Mode.cur) Mode.clear(); Panel.close(); if (PPanel.id) PPanel.close();
+    const prog = UI.progress('Replacing data…'), t0 = nowISO();
+    const oldF = Feat.list().filter(f => f.kind !== 'boundary').map(f => clone(f)), oldP = Points.list().map(p => clone(p));
+    const bnd = Feat.boundary(), oldB = bnd ? clone(bnd) : null;
+    const oldPh = [], oldPP = [], newF = [], newPh = [], newP = [], newPP = [];
+    let renum = 0, phFail = 0, bndDone = false, ptSkip = 0;
+    const iso = v => v && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
+    try {
+      prog.set(3, 'Reading current data…');
+      for (const f of oldF) for (const id of f.photos || []) { const r = await DB.get('photos', id); if (r) oldPh.push(r); }
+      for (const p of oldP) for (const ph of p.photos || []) { const r = await DB.get('pphotos', ph.id); if (r) oldPP.push(r); }
+      for (const f of oldF) Feat.drop(f.id);
+      // features
+      const total = items.reduce((a, it) => a + it.photoFiles.length, 0) + ptFeats.reduce((a, f) => a + this.pointPhotoList(f.properties || {}).length, 0);
+      let k = 0;
+      const step = msg => prog.set(10 + (++k / Math.max(1, total)) * 80, msg);
+      for (const it of items) {
+        const kind = it.kind || autoKind;
+        if (kind === 'boundary') {
+          if (!o.boundary || bndDone || !bnd) continue; bndDone = true;
+          bnd.ll = it.ll; bnd.bound = false; bnd.updated = t0; Feat.refresh(bnd); continue;
+        }
+        const okId = it.fid && /^[\w-]{8,}$/.test(it.fid) && !Feat.all.has(it.fid);
+        const f = Feat.norm({ id: okId ? it.fid : uid(), kind, ll: it.ll, status: it.status != null ? it.status : 0, name: it.name || '', note: it.note || '',
+          created: it.created || t0, updated: t0, bound: false, px: null, hist: it.hist.slice(-30), photos: [] });
+        if (kind === 'road') { let c = it.code; if (!c || Feat.codeTaken(c)) { if (c) renum++; c = Feat.nextRoadCode(c || undefined); } f.code = c; }
+        else {
+          let n = it.num; if (n == null || Feat.numTaken(n, null, kind)) { if (n != null) renum++; n = Feat.nextNum(kind); } f.num = n;
+          if (kind === 'building') { f.group = it.group || ''; if (it.pattern) f.pattern = it.pattern; } else if (kind === 'area') f.atype = it.atype || 'acik';
+        }
+        for (const path of it.photoFiles) {
+          if (prog.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+          step('Photos…');
+          const e = this.photoEntry(src, path); if (!e) continue;
+          const u8 = await e.async('uint8array'), blob = new Blob([u8], { type: /\.png$/i.test(e.name) ? 'image/png' : 'image/jpeg' });
+          const t = await this.thumbOf(blob, 320); if (!t) { phFail++; continue; }
+          const rec = { id: uid(), fid: f.id, blob, thumb: t.thumb, name: e.name.split('/').pop(), w: t.w, h: t.h, ts: t0, gps: null };
+          f.photos.push(rec.id); newPh.push(rec);
+        }
+        Feat.all.set(f.id, f); newF.push(f);
+      }
+      // points
+      const typeOf = v => { const x = String(v || '').trim().toLowerCase(); return Object.keys(TYPES).find(t => t === x || TYPES[t].label.toLowerCase() === x) || 'other'; };
+      const codes = new Set(), ids = new Set();
+      for (const pf of ptFeats) {
+        const P = pf.properties || {}, c = pf.geometry.coordinates || [];
+        const lat = +c[1], lon = +c[0];
+        if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90) { ptSkip++; continue; }
+        const type = typeOf(P.type);
+        let code = String(P.number != null ? P.number : P.code != null ? P.code : '').trim() || Points.prefix(type) + '?';
+        const key = x => safeName(x).toLowerCase();
+        if (codes.has(key(code))) { let i = 2; while (codes.has(key(code + '_' + i))) i++; code = code + '_' + i; renum++; }
+        codes.add(key(code));
+        const id = typeof pf.id === 'string' && /^[\w-]{8,}$/.test(pf.id) && !ids.has(pf.id) ? pf.id : uid(); ids.add(id);
+        const p = Points.normalize({ id, code, type, color: COLORS[P.color] ? P.color : 'red', note: P.note || '', lat, lon: normLon(lon),
+          alt: isFinite(P.alt_m) && P.alt_m !== null ? +P.alt_m : null, accuracy: isFinite(P.accuracy_m) && P.accuracy_m !== null ? +P.accuracy_m : null,
+          created: iso(P.created) || t0, updated: iso(P.updated) || t0, position_source: SOURCE_LABEL[P.position_source] ? P.position_source : 'imported', photos: [] });
+        if (P.gps_averaging && typeof P.gps_averaging === 'object') p.averaging = P.gps_averaging;
+        if (P.source_properties && typeof P.source_properties === 'object') p.props = P.source_properties;
+        const seq = {};
+        for (const x of this.pointPhotoList(P)) {
+          if (prog.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+          step('Point photos…');
+          const e = this.photoEntry(src, 'photos/' + x.file); if (!e) continue;
+          const m = /_(close|wide|north)(?:_\d+)?\.(jpe?g|png)$/i.exec(x.file), role = x.role || (m ? m[1].toLowerCase() : 'close');
+          const u8 = await e.async('uint8array'), blob = new Blob([u8], { type: 'image/jpeg' });
+          const t = await this.thumbOf(blob, 360); if (!t) phFail++;
+          seq[role] = (seq[role] || 0) + 1;
+          const dg = x.device_gps;
+          const ph = { id: uid(), seq: seq[role], role, captured: x.captured || null, heading: x.heading_deg != null ? x.heading_deg : null, headingRef: x.heading_ref || null,
+            device: dg ? { lat: dg.lat, lon: dg.lon, alt: dg.alt_m != null ? dg.alt_m : null, acc: dg.accuracy_m != null ? dg.accuracy_m : null, ts: null } : null,
+            width: x.width || (t && t.w) || null, height: x.height || (t && t.h) || null, size: blob.size, source: x.source || 'imported', northArrow: !!x.north_arrow };
+          p.photos.push(ph); newPP.push({ id: ph.id, pointId: p.id, mime: 'image/jpeg', blob, thumb: t ? t.thumb : null });
+        }
+        newP.push(p);
+      }
+      // write: delete the old records (unless the same ID is written again), then the new ones
+      prog.set(92, 'Saving…');
+      const keepF = new Set(newF.map(f => f.id)), keepP = new Set(newP.map(p => p.id));
+      const ops = [
+        ...oldF.filter(f => !keepF.has(f.id)).map(f => ({ store: 'features', op: 'del', key: f.id })),
+        ...oldPh.map(r => ({ store: 'photos', op: 'del', key: r.id })),
+        ...oldP.filter(p => !keepP.has(p.id)).map(p => ({ store: 'points', op: 'del', key: p.id })),
+        ...oldPP.map(r => ({ store: 'pphotos', op: 'del', key: r.id })),
+        ...newF.map(f => ({ store: 'features', op: 'put', val: f })), ...newPh.map(r => ({ store: 'photos', op: 'put', val: r })),
+        ...newP.map(p => ({ store: 'points', op: 'put', val: p })), ...newPP.map(r => ({ store: 'pphotos', op: 'put', val: r }))];
+      if (bndDone) ops.push({ store: 'features', op: 'put', val: bnd });
+      for (let i = 0; i < ops.length; i += 100) await DB.batch(ops.slice(i, i + 100));
+    } catch (e) {
+      // roll back (memory + database)
+      for (const f of newF) Feat.drop(f.id);
+      for (const f of oldF) Feat.all.set(f.id, Feat.norm(f));
+      if (oldB && bnd) { Object.assign(bnd, oldB); }
+      try {
+        const rb = [...newPh.map(r => ({ store: 'photos', op: 'del', key: r.id })), ...newPP.map(r => ({ store: 'pphotos', op: 'del', key: r.id })),
+          ...newF.map(f => ({ store: 'features', op: 'del', key: f.id })), ...newP.map(p => ({ store: 'points', op: 'del', key: p.id })),
+          ...oldF.map(f => ({ store: 'features', op: 'put', val: f })), ...oldPh.map(r => ({ store: 'photos', op: 'put', val: r })),
+          ...oldP.map(p => ({ store: 'points', op: 'put', val: p })), ...oldPP.map(r => ({ store: 'pphotos', op: 'put', val: r })), ...(oldB ? [{ store: 'features', op: 'put', val: oldB }] : [])];
+        for (let i = 0; i < rb.length; i += 100) await DB.batch(rb.slice(i, i + 100));
+      } catch (_) { }
+      await Points.reload(); Feat.renderAll(); Minimap.drawBoundary(); Progress.render(); prog.close();
+      throw e;
+    }
+    await Points.reload(); Feat.renderAll(); Minimap.drawBoundary(); Progress.render(); prog.close();
+    const ll = newF.flatMap(f => f.ll).concat(newP.map(p => [p.lat, p.lon]));
+    if (ll.length) MapUI.map.fitBounds(L.latLngBounds(ll), { padding: [60, 60], maxZoom: 19 });
+    const undo = async () => {
+      const pr = UI.progress('Undoing…');
+      try {
+        if (Edit.id) Edit.stop(); Panel.close(); if (PPanel.id) PPanel.close();
+        for (const f of newF) Feat.drop(f.id);
+        for (const f of oldF) Feat.all.set(f.id, Feat.norm(clone(f)));
+        if (oldB && bnd) Object.assign(bnd, clone(oldB));
+        const rb = [...newPh.map(r => ({ store: 'photos', op: 'del', key: r.id })), ...newPP.map(r => ({ store: 'pphotos', op: 'del', key: r.id })),
+          ...newF.map(f => ({ store: 'features', op: 'del', key: f.id })), ...newP.map(p => ({ store: 'points', op: 'del', key: p.id })),
+          ...oldF.map(f => ({ store: 'features', op: 'put', val: f })), ...oldPh.map(r => ({ store: 'photos', op: 'put', val: r })),
+          ...oldP.map(p => ({ store: 'points', op: 'put', val: p })), ...oldPP.map(r => ({ store: 'pphotos', op: 'put', val: r })), ...(bndDone && oldB ? [{ store: 'features', op: 'put', val: oldB }] : [])];
+        for (let i = 0; i < rb.length; i += 100) await DB.batch(rb.slice(i, i + 100));
+        await Points.reload(); Feat.renderAll(); Minimap.drawBoundary(); Progress.render();
+      } finally { pr.close(); }
+      UI.toast('Import undone: the previous data is back.', { type: 'ok' });
+    };
+    const kinds = [['building', 'building'], ['area', 'area'], ['tech', 'technical area'], ['room', 'room'], ['road', 'path']].map(([kk, l]) => { const c = newF.filter(f => f.kind === kk).length; return c ? `${c} ${l}${c > 1 ? 's' : ''}` : null; }).filter(Boolean).join(', ') || 'no features';
+    UI.modal({ title: 'Package loaded', wide: true, buttons: [{ label: 'Undo import', onClick: () => undo().catch(e => GeoImport.fail(errMsg(e))) }, { label: 'OK', cls: 'primary' }], body:
+      `<p>The map now shows only the package contents: <b>${esc(kinds)}</b> and <b>${newP.length}</b> point(s), with <b>${newPh.length + newPP.length}</b> photo(s).${bndDone ? ' Work-area boundary replaced.' : ''}</p>
+       <p class="hint">Removed: ${oldF.length} feature(s) and ${oldP.length} point(s) (${oldPh.length + oldPP.length} photos) that were on this device.</p>` +
+      (renum ? `<div class="note-box warn">${renum} feature(s) / point(s) had a duplicate number and were renumbered.</div>` : '') +
+      (phFail ? `<div class="note-box warn">${phFail} photo(s) could not be read.</div>` : '') +
+      (ptSkip ? `<div class="note-box warn">${ptSkip} point(s) had invalid coordinates and were skipped.</div>` : '') +
+      (warn.length ? `<div class="note-box" style="white-space:pre-line">${esc(warn.join('\n'))}</div>` : '') +
+      `<p class="hint">Source: <span class="mono">${esc(src.label)}</span></p>` });
   },
   sameLL(a, b) { return a.length === b.length && a.every((p, i) => Math.abs(p[0] - b[i][0]) < 2e-8 && Math.abs(p[1] - b[i][1]) < 2e-8); },   // ~2 mm
   /** status + history of a matching feature; returns true if something changed */
@@ -6217,6 +6384,301 @@ const DropImport = {
     });
   }
 };
+/* === 13d. Raster map export (PNG) ==========================================
+   Draws what is visible on the map right now into a 3840×2160 or 1920×1080 PNG:
+   base map or own orthophotos / rasters, layout plan, PDF plans, outside mask, the shown
+   feature layers (status filter applied), points, number labels. On top: progress box,
+   north arrow, scale bar, export date / time and the logo "eng_logo_dikey.png" (same
+   folder as index.html; left out if the file is missing). */
+const MapExport = {
+  SIZES: { uhd: { w: 3840, h: 2160, tag: '4K' }, fhd: { w: 1920, h: 1080, tag: 'FHD' } },
+  MONTHS: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  LOGO_URL: 'eng_logo_dikey.png',
+  loadLogo() {
+    return new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth ? im : null); im.onerror = () => res(null); im.src = this.LOGO_URL; });
+  },
+  dateText(d = new Date()) {
+    const off = -d.getTimezoneOffset(), sg = off >= 0 ? '+' : '-', a = Math.abs(off);
+    return `${d.getDate()} ${this.MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} (UTC${sg}${pad(Math.floor(a / 60))}:${pad(a % 60)})`;
+  },
+  /** frame: centre + zoom of a 1920×1080 "CSS pixel" frame (drawn k times larger) */
+  frame(extent, cw, ch) {
+    const map = MapUI.map;
+    if (extent === 'work') {
+      const b = Feat.boundary(), ll = b && b.ll.length > 2 ? b.ll : Feat.list().flatMap(f => f.ll).concat(Points.list().map(p => [p.lat, p.lon]));
+      if (ll.length) {
+        const P = ll.map(q => map.project(q, 0)), xs = P.map(p => p.x), ys = P.map(p => p.y);
+        const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        const z = Math.log2(Math.min((cw * 0.86) / Math.max(1e-9, x1 - x0), (ch * 0.80) / Math.max(1e-9, y1 - y0)));
+        return { center: map.unproject(L.point((x0 + x1) / 2, (y0 + y1) / 2), 0), z: clamp(z, 3, 22) };
+      }
+    }
+    const sz = map.getSize();   // current view: everything visible on screen fits into the frame
+    return { center: map.getCenter(), z: clamp(map.getZoom() + Math.log2(Math.min(cw / sz.x, ch / sz.y)), 3, 22) };
+  },
+  async render(o, prog) {
+    this.tainted = 0;
+    const map = MapUI.map, S = this.SIZES[o.size] || this.SIZES.fhd, W = S.w, H = S.h, k = W / 1920, cw = W / k, ch = H / k;
+    const { center, z } = this.frame(o.extent, cw, ch);
+    const org = map.project(center, z).subtract(L.point(cw / 2, ch / 2));
+    const P = q => { const p = map.project(q, z); return [(p.x - org.x) * k, (p.y - org.y) * k]; };
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#eceff1'; ctx.fillRect(0, 0, W, H);
+    const attr = [];
+    const step = (v, t) => { if (prog) { if (prog.signal && prog.signal.aborted) throw new DOMException('Cancelled', 'AbortError'); prog.set(v, t); } };
+    // 1. base map
+    step(3, 'Map image: base map');
+    for (const [key, lay] of Object.entries(MapUI.bases)) if (map.hasLayer(lay) && lay instanceof L.GridLayer) { await this.drawGrid(ctx, lay, z, k, org, W, H, prog, 3, 40); if (BASES[key].attr) attr.push(BASES[key].attr.replace(/<[^>]+>/g, '').replace(/&copy;/g, '©').replace(/&mdash;/g, '—')); }
+    // 2. own rasters (orthophotos …)
+    let ri = 0;
+    for (const it of Rasters.items.values()) {
+      const lay = it.layer; if (!map.hasLayer(lay)) continue; ri++;
+      step(40, `Map image: raster ${ri}`);
+      if (lay instanceof L.GridLayer) await this.drawGrid(ctx, lay, z, k, org, W, H, prog, 40, 60);
+      else if (lay._image && lay.getBounds) this.drawImageBounds(ctx, lay._image, lay.getBounds(), P, lay.options.opacity == null ? 1 : lay.options.opacity, null);
+    }
+    // 3. layout plan (multiply), 4. PDF plans (pane order)
+    step(62, 'Map image: plans');
+    if (Kroki.layer && map.hasLayer(Kroki.layer) && Kroki.canvas && Kroki.canvas.width > 2) this.drawImageBounds(ctx, Kroki.canvas, Kroki.layer.getBounds(), P, Kroki.opacity, 'multiply');
+    const sheets = [...Sheets.items.values()].filter(it => map.hasLayer(it.layer) && it.layer._img && it.layer._ll)
+      .sort((a, b) => (+(map.getPane(a.paneName) || {}).style.zIndex || 0) - (+(map.getPane(b.paneName) || {}).style.zIndex || 0));
+    for (const it of sheets) {
+      const img = it.layer._img; if (!img.complete || !img.naturalWidth) { try { await img.decode(); } catch (e) { continue; } }
+      const [p0, p1, p2] = it.layer._ll.map(P), w = it.layer._w, hh = it.layer._h;
+      ctx.save(); ctx.globalAlpha = it.rec.opacity == null ? 0.7 : it.rec.opacity; if (it.rec.multiply) ctx.globalCompositeOperation = 'multiply';
+      ctx.setTransform((p1[0] - p0[0]) / w, (p1[1] - p0[1]) / w, (p2[0] - p0[0]) / hh, (p2[1] - p0[1]) / hh, p0[0], p0[1]);
+      ctx.drawImage(img, 0, 0, w, hh); ctx.restore();
+    }
+    // 5. outside mask
+    const bnd = Feat.boundary();
+    if (map.hasLayer(Feat.mask) && bnd && bnd.ll.length > 2) {
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); this.ring(ctx, bnd.ll.map(P)); ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.fill('evenodd'); ctx.restore();
+    }
+    // 6. features in pane order
+    step(70, 'Map image: buildings, paths…');
+    const sel0 = Feat.sel; Feat.sel = null;   // no selection highlight in the image
+    const shown = kind => map.hasLayer(Feat.groups[kind]) ? Feat.list(kind).filter(f => { const lo = Feat.L.get(f.id); return lo && lo.main && Feat.groups[kind].hasLayer(lo.main); }) : [];
+    const labels = [];
+    try {
+      for (const kind of ['area', 'building', 'road', 'tech', 'room', 'boundary']) {
+        for (const f of shown(kind)) {
+          const pts = f.ll.map(P);
+          if (kind === 'road') {
+            const s = f.status | 0;
+            this.stroke(ctx, pts, false, { color: '#111', weight: 9, opacity: 0.6 }, k);
+            this.stroke(ctx, pts, false, { color: SC[s], weight: 5, opacity: 1, dashArray: s === 1 ? '10 6' : null }, k);
+            labels.push({ at: P(lineMid(f.ll)), text: String(f.code || '?'), cls: 'road', s });
+          } else if (kind === 'boundary') {
+            this.stroke(ctx, pts, true, { color: '#000', weight: 7, opacity: 0.55 }, k);
+            this.stroke(ctx, pts, true, { color: '#ff2bd6', weight: 3.5, opacity: 1, dashArray: '12 8' }, k);
+          } else {
+            const st = Feat.style(f), m = /^url\(#pat-(\w+)-(\d)\)$/.exec(st.fillColor || '');
+            ctx.save(); ctx.beginPath(); this.ring(ctx, pts);
+            ctx.globalAlpha = st.fillOpacity == null ? 0.2 : st.fillOpacity;
+            ctx.fillStyle = m ? this.pattern(ctx, m[1], +m[2], k) : st.fillColor; ctx.fill(); ctx.restore();
+            this.stroke(ctx, pts, true, st, k);
+            labels.push({ at: P(labelPoint(f.ll)), text: String(f.num != null ? f.num : '?'), cls: kind, s: f.status | 0 });
+          }
+        }
+      }
+    } finally { Feat.sel = sel0; }
+    // 7. points (marker pane)
+    step(80, 'Map image: points');
+    const vis = Settings.v.visibleTypes || TYPE_ORDER, sym = new Map(), ptLabels = [];
+    for (const p of Points.list()) {
+      if (!vis.includes(p.type) || !map.hasLayer(Points.groups[p.type])) continue;
+      const [x, y] = P([p.lat, p.lon]); if (x < -200 * k || y < -200 * k || x > W + 200 * k || y > H + 200 * k) continue;
+      const col = COLORS[p.color] || COLORS.red, key = p.type + col;
+      if (!sym.has(key)) sym.set(key, await this.svgImage(SYM[p.type](col).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" ')));
+      const im = sym.get(key), [ax, ay] = SYM_ANCHOR[p.type], s = 28 * k;
+      if (im) { ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 2.5 * k; ctx.drawImage(im, x - ax * k, y - ay * k, s, s); ctx.restore(); }
+      const stt = Points.photoStatus(p), badge = stt.optional ? (stt.have ? { t: stt.have + ' ph', bg: '#e3f2fd', fg: '#0d2a4d' } : null) : { t: `${stt.have}/${stt.need}`, bg: stt.done ? '#c8e6c9' : '#ffe0b2', fg: stt.done ? '#0f3d12' : '#6d2a00' };
+      ptLabels.push([x - ax * k + 30 * k, y - ay * k + 1 * k, p.code, badge]);
+    }
+    // 8. number labels, then the point labels on top (always readable)
+    if (o.labels) for (const l of labels) this.featLabel(ctx, l, k);
+    for (const [x, y, code, badge] of ptLabels) this.pointLabel(ctx, x, y, code, badge, k);
+    // 9. overlays
+    step(90, 'Map image: legend');
+    this.progressBox(ctx, k, 24 * k, 24 * k);
+    this.northArrow(ctx, k, W - 24 * k, 24 * k);
+    const logo = await this.loadLogo();
+    const mpp = 40075016.686 * Math.cos(center.lat * Math.PI / 180) / (256 * Math.pow(2, z)) / k;   // metres per image pixel
+    this.infoBox(ctx, k, W, H, mpp, logo, attr);
+    step(97, 'Map image: PNG');
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    cv.width = cv.height = 0;
+    if (!blob) throw new Error('Could not create the PNG (out of memory?). Try 1920 × 1080.');
+    return { blob, logo: !!logo, tainted: this.tainted };
+  },
+  /** tiles of a grid layer (base map / GeoTIFF raster) at the right zoom for the image resolution */
+  async drawGrid(ctx, layer, z, k, org, W, H, prog, p0, p1) {
+    const op = layer.options, maxN = op.maxNativeZoom != null ? op.maxNativeZoom : (op.maxZoom != null ? op.maxZoom : 22);
+    let zt = clamp(Math.round(z + Math.log2(k)), op.minZoom || 0, maxN), T = 256, r, tx0, tx1, ty0, ty1;
+    for (;;) {
+      r = Math.pow(2, zt - z);   // zt pixels per frame pixel
+      tx0 = Math.floor(org.x * r / T); tx1 = Math.floor((org.x + W / k) * r / T); ty0 = Math.max(0, Math.floor(org.y * r / T)); ty1 = Math.min(Math.pow(2, zt) - 1, Math.floor((org.y + H / k) * r / T));
+      if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= 700 || zt <= 1) break;
+      zt--;
+    }
+    const lb = op.bounds ? L.latLngBounds(op.bounds) : null, map = MapUI.map, list = [];
+    for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
+      if (lb) { const nw = map.unproject([x * T, y * T], zt), se = map.unproject([(x + 1) * T, (y + 1) * T], zt); if (!lb.intersects(L.latLngBounds(nw, se))) continue; }
+      list.push([x, y]);
+    }
+    const sc = k / r, alpha = op.opacity == null ? 1 : op.opacity; let done = 0;
+    const getTile = (x, y) => new Promise(res => {
+      let el = null, fin = false; const end = t => { if (!fin) { fin = true; res(t || el); } };
+      try { const c = L.point(x, y); c.z = zt; el = layer.createTile(c, (err, t) => end(t)); } catch (e) { end(null); }
+      setTimeout(() => end(null), 30000);
+    });
+    const worker = async () => {
+      while (list.length) {
+        if (prog && prog.signal && prog.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+        const [x, y] = list.shift(), el = await getTile(x, y);
+        let ok = !!(el && (el.width || el.naturalWidth));
+        if (ok && el.getContext) { try { el.getContext('2d').getImageData(0, 0, 1, 1); } catch (e) { ok = false; this.tainted = (this.tainted || 0) + 1; } }
+        if (ok) {
+          const dx = (x * T / r - org.x) * k, dy = (y * T / r - org.y) * k, ds = T * sc;
+          ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(el, Math.floor(dx), Math.floor(dy), Math.ceil(ds + dx - Math.floor(dx)) + 1, Math.ceil(ds + dy - Math.floor(dy)) + 1); ctx.restore();
+        }
+        if (prog) prog.set(p0 + (++done / Math.max(1, done + list.length)) * (p1 - p0), `Map image: tiles ${done}`);
+      }
+    };
+    await Promise.all(Array.from({ length: 8 }, worker));
+  },
+  drawImageBounds(ctx, img, b, P, alpha, op) {
+    const nw = P([b.getNorth(), b.getWest()]), se = P([b.getSouth(), b.getEast()]);
+    ctx.save(); ctx.globalAlpha = alpha; if (op) ctx.globalCompositeOperation = op;
+    ctx.drawImage(img, nw[0], nw[1], se[0] - nw[0], se[1] - nw[1]); ctx.restore();
+  },
+  ring(ctx, pts) { pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); },
+  stroke(ctx, pts, closed, st, k) {
+    if (st.stroke === false || !pts.length) return;
+    ctx.save(); ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); if (closed) ctx.closePath();
+    ctx.strokeStyle = st.color || '#3388ff'; ctx.lineWidth = (st.weight == null ? 3 : st.weight) * k; ctx.globalAlpha = st.opacity == null ? 1 : st.opacity;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (st.dashArray) { ctx.setLineDash(String(st.dashArray).split(/[\s,]+/).map(v => +v * k)); ctx.lineCap = 'butt'; }
+    ctx.stroke(); ctx.restore();
+  },
+  /** same hatches as the SVG patterns in #patDefs */
+  pattern(ctx, kind, s, k) {
+    const n = kind === 'cross' ? 12 : 10, c = document.createElement('canvas'); c.width = c.height = Math.round(n * k);
+    const g = c.getContext('2d'); g.scale(k, k);
+    g.fillStyle = SC[s]; g.globalAlpha = 0.22; g.fillRect(0, 0, n, n); g.globalAlpha = 1;
+    g.strokeStyle = g.fillStyle = SCD[s];
+    if (kind === 'cross') { g.lineWidth = 2; g.beginPath(); for (const [a, b, c2, d] of [[0, 0, 12, 12], [12, 0, 0, 12], [-3, 9, 3, 15], [9, -3, 15, 3], [-3, 3, 3, -3], [9, 15, 15, 9]]) { g.moveTo(a, b); g.lineTo(c2, d); } g.stroke(); }
+    else if (kind === 'dots') { g.beginPath(); g.arc(5, 5, 2.6, 0, Math.PI * 2); g.fill(); }
+    else { g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 5); g.lineTo(10, 5); g.stroke(); }
+    return ctx.createPattern(c, 'repeat');
+  },
+  svgImage(svg) {
+    return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  },
+  rrect(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); },
+  font(px, w = 800) { return `${w} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; },
+  /** number label like .fl (centred box) */
+  featLabel(ctx, l, k) {
+    const road = l.cls === 'road', fs = (road ? 11 : 12.5) * k, lh = (road ? 15 : 18) * k, bw = (l.cls === 'tech' || l.cls === 'room' ? 3 : road ? 1.5 : 2) * k;
+    ctx.save(); ctx.font = this.font(fs);
+    const tw = ctx.measureText(l.text).width, w = Math.max(22 * k, tw + (road ? 8 : 10) * k) + bw * 2, h = lh + bw * 2, x = l.at[0] - w / 2, y = l.at[1] - h / 2;
+    let bg = 'rgba(255,255,255,.94)', fg = '#111', bc = ['#b71c1c', '#b08f00', '#1b5e20'][l.s] || '#111';
+    if (l.s === 1) bg = '#fff9d6'; if (l.s === 2) bg = '#e8f5e9';
+    if (l.cls === 'tech' || l.cls === 'room') { bg = l.cls === 'tech' ? '#1565c0' : '#7b1fa2'; fg = '#fff'; bc = ['#e53935', '#fdd835', '#43a047'][l.s]; }
+    this.rrect(ctx, x, y, w, h, (road ? 5 : 7) * k); ctx.fillStyle = bg; ctx.fill();
+    if (l.cls === 'area') ctx.setLineDash([4 * k, 3 * k]);
+    ctx.lineWidth = bw; ctx.strokeStyle = bc; this.rrect(ctx, x + bw / 2, y + bw / 2, w - bw, h - bw, (road ? 5 : 7) * k - bw / 2); ctx.stroke();
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l.text, l.at[0], l.at[1] + 0.5 * k);
+    ctx.restore();
+  },
+  /** point code label like .mk-lbl */
+  pointLabel(ctx, x, y, code, badge, k) {
+    ctx.save(); ctx.font = this.font(13 * k);
+    const tw = ctx.measureText(code).width; ctx.font = this.font(11 * k); const bw = badge ? ctx.measureText(badge.t).width + 8 * k + 4 * k : 0;
+    const w = tw + bw + 12 * k + 3 * k, h = 18 * k + 5 * k;
+    this.rrect(ctx, x, y, w, h, 6 * k); ctx.fillStyle = 'rgba(255,255,255,.93)'; ctx.fill(); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#000'; ctx.stroke();
+    ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.font = this.font(13 * k); ctx.fillText(code, x + 7.5 * k, y + h / 2 + 0.5 * k);
+    if (badge) { const bx = x + 7.5 * k + tw + 4 * k; this.rrect(ctx, bx, y + 4 * k, bw - 4 * k, h - 8 * k, 4 * k); ctx.fillStyle = badge.bg; ctx.fill(); ctx.fillStyle = badge.fg; ctx.font = this.font(11 * k); ctx.fillText(badge.t, bx + 4 * k, y + h / 2 + 0.5 * k); }
+    ctx.restore();
+  },
+  card(ctx, x, y, w, h, k) {
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10 * k; ctx.shadowOffsetY = 2 * k;
+    this.rrect(ctx, x, y, w, h, 12 * k); ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fill(); ctx.restore();
+    ctx.save(); this.rrect(ctx, x, y, w, h, 12 * k); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.stroke(); ctx.restore();
+  },
+  /** same figures as the progress card (top left) */
+  progressBox(ctx, k, x, y) {
+    const S = Progress.compute(), bOnly = Settings.v.hudRows === 'b', rows = [['Buildings', S.b, 'building']];
+    if (!bOnly) { rows.push(['Paths', S.r, 'road']); if (Settings.v.weights.a > 0 && S.a.n) rows.push(['Areas', S.a, 'area']); if (S.t.n) rows.push(['Technical areas', S.t, 'tech']); if (S.m.n) rows.push(['Rooms', S.m, 'room']); }
+    const w = 400 * k, rh = 30 * k, h = (128 + rows.length * 30 + 34) * k;
+    this.card(ctx, x, y, w, h, k);
+    const L0 = x + 18 * k; let cy = y + 30 * k;
+    ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#111'; ctx.font = this.font(20 * k, 850);
+    ctx.fillText(this.fit(ctx, Settings.v.projectName || 'Progress', w - 36 * k), L0, cy);
+    cy += 16 * k;
+    const kpi = (lbl, v, col, xx) => {
+      ctx.fillStyle = '#555'; ctx.font = this.font(12 * k, 800); ctx.fillText(lbl.toUpperCase(), xx, cy + 14 * k);
+      ctx.fillStyle = '#111'; ctx.font = this.font(30 * k, 900); ctx.fillText(pct(v), xx, cy + 46 * k);
+      this.rrect(ctx, xx, cy + 54 * k, 165 * k, 8 * k, 4 * k); ctx.fillStyle = '#e0e0e0'; ctx.fill();
+      if (v > 0) { this.rrect(ctx, xx, cy + 54 * k, Math.max(8 * k, 165 * k * Math.min(1, v)), 8 * k, 4 * k); ctx.fillStyle = col; ctx.fill(); }
+    };
+    kpi('Surveyed', S.ex, '#f9a825', L0); kpi('Completed', S.dn, '#2e7d32', L0 + 190 * k);
+    cy += 80 * k;
+    for (const [lbl, o, kind] of rows) {
+      ctx.fillStyle = '#333'; ctx.font = this.font(13.5 * k, 850); ctx.fillText(lbl, L0, cy + 20 * k);
+      let xx = L0 + 132 * k;
+      for (let s = 0; s < 3; s++) {
+        ctx.beginPath(); ctx.arc(xx + 7 * k, cy + 15 * k, 7 * k, 0, Math.PI * 2); ctx.fillStyle = SC[s]; ctx.fill(); ctx.lineWidth = 1.2 * k; ctx.strokeStyle = SCD[s]; ctx.stroke();
+        ctx.fillStyle = '#111'; ctx.font = this.font(14 * k, 800); ctx.fillText(String(o.c[s]), xx + 18 * k, cy + 20 * k); xx += 50 * k;
+      }
+      ctx.fillStyle = '#555'; ctx.font = this.font(13 * k, 700); ctx.fillText(`/${o.n} · ${pct(o.ex)}`, xx + 2 * k, cy + 20 * k);
+      cy += rh;
+    }
+    let lx = L0; ctx.font = this.font(11.5 * k, 600);
+    for (let s = 0; s < 3; s++) { ctx.fillStyle = SC[s]; ctx.fillText('●', lx, cy + 20 * k); lx += ctx.measureText('● ').width; ctx.fillStyle = '#555'; ctx.fillText(ST.building[s], lx, cy + 20 * k); lx += ctx.measureText(ST.building[s] + '    ').width; }
+    ctx.restore();
+  },
+  fit(ctx, t, w) { t = String(t); if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; },
+  northArrow(ctx, k, right, top) {
+    const w = 76 * k, h = 104 * k, x = right - w, y = top; this.card(ctx, x, y, w, h, k);
+    const cx = x + w / 2, ty = y + 14 * k, by = y + 76 * k, hw = 17 * k;
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx - hw, by); ctx.lineTo(cx, by - 14 * k); ctx.closePath(); ctx.fillStyle = '#111'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx + hw, by); ctx.lineTo(cx, by - 14 * k); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2 * k; ctx.strokeStyle = '#111'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx - hw, by); ctx.lineTo(cx, by - 14 * k); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = '#111'; ctx.font = this.font(20 * k, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText('N', cx, y + h - 8 * k);
+    ctx.restore();
+  },
+  /** bottom left: scale bar + date / time + CRS; bottom right: logo; attribution along the bottom edge */
+  infoBox(ctx, k, W, H, mpp, logo, attr) {
+    const target = 220 * k * mpp, e = Math.pow(10, Math.floor(Math.log10(target))), nice = [1, 2, 5, 10].map(m => m * e).filter(v => v <= target).pop() || e;
+    const barW = nice / mpp, fmt = v => v >= 1000 ? +(v / 1000).toFixed(2) + ' km' : +v.toFixed(v < 1 ? 2 : 0) + ' m';
+    const w = Math.max(barW + 40 * k, 430 * k), h = 112 * k, x = 24 * k, y = H - h - 30 * k;
+    this.card(ctx, x, y, w, h, k);
+    ctx.save(); const L0 = x + 18 * k, by = y + 26 * k, bh = 9 * k;
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#111'; ctx.fillRect(L0 + barW * i / 4, by, barW / 4, bh); }
+    ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#111'; ctx.strokeRect(L0, by, barW, bh);
+    ctx.fillStyle = '#111'; ctx.font = this.font(13 * k, 800); ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left'; ctx.fillText('0', L0 - 3 * k, by - 6 * k); ctx.textAlign = 'center'; ctx.fillText(fmt(nice / 2), L0 + barW / 2, by - 6 * k); ctx.fillText(fmt(nice), L0 + barW, by - 6 * k);
+    ctx.textAlign = 'left'; ctx.font = this.font(15 * k, 800); ctx.fillText('Exported ' + this.dateText(), L0, y + 66 * k);
+    const crs = CRS.current(); ctx.fillStyle = '#555'; ctx.font = this.font(12.5 * k, 600);
+    ctx.fillText(this.fit(ctx, `${APP.name} · ${crs.name}${crs.zone ? ' / ' + crs.zone : ''}`, w - 36 * k), L0, y + 92 * k);
+    ctx.restore();
+    let lw = 0;
+    if (logo) {   // logo card, bottom right; height about 11 % of the image
+      const lh = 0.11 * H, s = lh / logo.naturalHeight; lw = logo.naturalWidth * s;
+      const pd = 12 * k, cx0 = W - 24 * k - lw - pd * 2, cy0 = H - 30 * k - lh - pd * 2;
+      this.card(ctx, cx0, cy0, lw + pd * 2, lh + pd * 2, k); ctx.drawImage(logo, cx0 + pd, cy0 + pd, lw, lh); lw += pd * 2 + 24 * k;
+    }
+    if (attr.length) {
+      ctx.save(); ctx.font = this.font(11 * k, 500); const t = this.fit(ctx, attr.join(' | '), W - lw - 60 * k);
+      const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(W - lw - tw - 12 * k - 24 * k, H - 22 * k, tw + 12 * k, 18 * k);
+      ctx.fillStyle = '#222'; ctx.textBaseline = 'middle'; ctx.fillText(t, W - lw - tw - 6 * k - 24 * k, H - 13 * k); ctx.restore();
+    }
+  }
+};
+
 /* === 13b. Own rasters: orthophoto / aerial photo backgrounds ==============
    Inputs: GeoTIFF / Cloud-Optimized GeoTIFF (CRS read from GeoKeys),
            TIFF + world file (.tfw), PNG/JPG/WebP + world file or corner coordinates.
@@ -6928,9 +7390,18 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
       </div>
       <label class="check"><input type="checkbox" id="exZip" checked> 3. ZIP package <span class="hint">(points.geojson, points.csv, buildings.geojson/.csv, paths.geojson/.csv, photos/, README.txt${Sheets.hasCps() ? ', pdf_control_points.csv' : ''})</span></label>
       <label class="check"><input type="checkbox" id="exHtml"> 4. HTML snapshot <span class="hint">(view-only map with thumbnails; base map needs internet)</span></label>
+      <label class="check"><input type="checkbox" id="exImg"> 5. Raster map image (PNG) <span class="hint">(the layers that are on now, e.g. your orthophoto, with north arrow, scale bar, progress, date and logo)</span></label>
+      <div id="exImgOpt" style="margin-left:34px" hidden>
+        <div class="grid2">
+          <label class="fld"><span>Size</span><select id="exImgSize"><option value="uhd">3840 × 2160 (4K)</option><option value="fhd">1920 × 1080 (Full HD)</option></select></label>
+          <label class="fld"><span>Area</span><select id="exImgExt"><option value="view">Current map view</option><option value="work">Whole work area</option></select></label>
+        </div>
+        <label class="check"><input type="checkbox" id="exImgLbl" checked> Number labels of buildings / paths</label>
+      </div>
       ${size > 300 * 1048576 ? '<div class="note-box warn">Large project: building a ZIP needs a lot of memory on tablets. If it fails, export photos separately.</div>' : ''}
       <h3>Results</h3><div class="list" id="exRes"><div class="hint">Nothing exported yet.</div></div>`;
     const ph = $('#exPh', body); ph.addEventListener('change', () => { $('#exPhOpt', body).hidden = !ph.checked; });
+    const im = $('#exImg', body); im.addEventListener('change', () => { $('#exImgOpt', body).hidden = !im.checked; });
     const res = $('#exRes', body);
     const addResult = (blob, name, auto = true) => {
       if (res.querySelector('.hint')) res.innerHTML = '';
@@ -6941,9 +7412,9 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
       if (auto) downloadBlob(blob, name);
     };
     UI.modal({ title: 'Save / Export', wide: true, body, buttons: [{ label: 'Backup / restore…', cls: 'ghost', onClick: () => { setTimeout(() => DataUI.open(), 0); } }, { label: 'Close' }, { label: 'Export selected', cls: 'primary', onClick: async () => {
-      const want = { geo: $('#exGeo', body).checked, zip: $('#exZip', body).checked, ph: ph.checked, html: $('#exHtml', body).checked };
-      if (!want.geo && !want.zip && !want.ph && !want.html) { UI.toast('Select at least one export.', { type: 'warn' }); return false; }
-      if (!rows.length && !Feat.list().some(f => f.kind !== 'boundary')) { UI.toast('There is nothing to export yet.', { type: 'warn' }); return false; }
+      const want = { geo: $('#exGeo', body).checked, zip: $('#exZip', body).checked, ph: ph.checked, html: $('#exHtml', body).checked, img: im.checked };
+      if (!want.geo && !want.zip && !want.ph && !want.html && !want.img) { UI.toast('Select at least one export.', { type: 'warn' }); return false; }
+      if (!want.img && !rows.length && !Feat.list().some(f => f.kind !== 'boundary')) { UI.toast('There is nothing to export yet.', { type: 'warn' }); return false; }
       // The folder picker must be opened directly from the tap:
       let dir = null;
       if (want.ph && hasDir) { try { dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'recon-export' }); } catch (e) { if (e.name === 'AbortError') return false; UI.toast('Folder access failed: ' + errMsg(e), { type: 'error' }); return false; } }
@@ -6965,6 +7436,12 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
           else { prog.set(100, 'Starting downloads...'); for (const f of files) { downloadBlob(f, f.name); await sleep(450); } UI.toast(`${files.length} photo downloads started. Allow multiple downloads if the browser asks.`, { type: 'ok', timeout: 6000 }); }
         }
         if (want.html) addResult(await this.snapshot(rows, prog), base + '_snapshot.html');
+        if (want.img) {
+          const size = $('#exImgSize', body).value, r = await MapExport.render({ size, extent: $('#exImgExt', body).value, labels: $('#exImgLbl', body).checked }, prog);
+          addResult(r.blob, `${base}_map_${MapExport.SIZES[size].tag}.png`);
+          if (!r.logo) UI.toast(`Logo not found: put "${MapExport.LOGO_URL}" in the same folder as index.html.`, { type: 'warn', timeout: 8000 });
+          if (r.tainted) UI.toast(`${r.tainted} base-map tile(s) could not be used in the image (server does not allow it). Download the area for offline use first.`, { type: 'warn', timeout: 9000 });
+        }
         prog.close(); UI.toast('Export finished.', { type: 'ok' });
       } catch (e) { prog.close(); if (e.name !== 'AbortError') UI.toast('Export failed: ' + errMsg(e), { type: 'error', timeout: 10000 }); else UI.toast('Export cancelled.'); }
       return false;
