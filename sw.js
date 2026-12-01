@@ -7,7 +7,7 @@
    Map tiles are NOT handled here: the app stores them itself in IndexedDB.
    Bump VERSION whenever you upload a new index.html or change the file list.
    ========================================================================== */
-const VERSION = 'v1.4.0';
+const VERSION = 'v1.6.0';
 const SHELL_CACHE = 'progress-shell-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
