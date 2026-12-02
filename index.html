@@ -987,6 +987,18 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; }
 .banner .msg { flex: 1; min-width: 200px; }
 .banner .btn { min-height: calc(40px * var(--k)); background: #fff; color: #111; border-color: #111; }
 
+/* top bar: buttons keep their size (the text spilled out of the boxes on iPad) */
+#topbar > .btn, #topbar > .seg, #topbar .seg button { flex: none; }
+#topbar > .badges { flex: 0 1 auto; min-width: 0; overflow: hidden; }   /* a long GPS text shrinks the status badges, not the buttons */
+#topbar .badges .badge { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.mhpick-wrap { display: flex; flex-direction: column; gap: 4px; }
+.mhrow-l { font-size: 12.5px; font-weight: 800; color: var(--muted); margin-top: 2px; }
+.mhpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mhpick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: calc(56px * var(--k));
+  padding: 5px 3px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); font-weight: 750; font-size: 13px; line-height: 1.1; text-align: center; }
+.mhpick button svg { width: 26px; height: 26px; flex: none; }
+.mhpick button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--accent) inset; }
+
 /* ---------- small screens ---------- */
 @media (max-width: 1180px) {
   .brand-text { display: none; }
@@ -4076,7 +4088,27 @@ const ESRI_ATTR = 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geog
    ========================================================================= */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
-const COLORS = { red: '#d32f2f', blue: '#1565c0', green: '#2e7d32' };
+const COLORS = { red: '#d32f2f', blue: '#1565c0', green: '#2e7d32', purple: '#7b1fa2' };
+/** Colors offered for tGCP / GCP / Other points (purple is used by the manhole "Other" types). */
+const PT_COLORS = ['red', 'blue', 'green'];
+/** Manhole types: the meaning comes from shape AND color together. "Other": describe it in the note. */
+const MH_KINDS = {
+  storm_pump: { label: 'Storm Pump', shape: 'square', color: 'green' },
+  sewer_pump: { label: 'Sewer Pump', shape: 'square', color: 'red' },
+  electrical: { label: 'Electrical', shape: 'square', color: 'blue' },
+  other_sq: { label: 'Other', shape: 'square', color: 'purple' },
+  sewer_mh: { label: 'Sewer MH', shape: 'round', color: 'red' },
+  storm_mh: { label: 'Storm MH', shape: 'round', color: 'green' },
+  other_rd: { label: 'Other', shape: 'round', color: 'purple' }
+};
+const MH_ORDER = { square: ['storm_pump', 'sewer_pump', 'electrical', 'other_sq'], round: ['sewer_mh', 'storm_mh', 'other_rd'] };
+const mhKindLabel = k => { const d = MH_KINDS[k]; return d ? d.label + (d.label === 'Other' ? ` (${d.shape})` : '') : ''; };
+const mhKind = p => p && p.type === 'manhole' && MH_KINDS[p.mhKind] ? MH_KINDS[p.mhKind] : null;
+const mhShape = p => { const k = mhKind(p); return k ? k.shape : 'round'; };
+/** e.g. "Sewer MH", "Other (square)"; '' when not a manhole / type not chosen yet. */
+const mhLabel = p => mhKind(p) ? mhKindLabel(p.mhKind) : '';
+/** Manhole type from an exported label ("Storm Pump", "Other (round)") or key. */
+const mhKindFrom = v => { const t = String(v == null ? '' : v).trim().toLowerCase(); if (!t) return null; return Object.keys(MH_KINDS).find(k => k === t || mhKindLabel(k).toLowerCase() === t) || null; };
 
 const TYPES = {
   tgcp: { label: 'tGCP', long: 'Temporary GCP', roles: ['close', 'wide'], required: ['close', 'wide'], prefixKey: 'tgcpPrefix', defPrefix: 'tGCP', colorKey: 'colorTgcp', defColor: 'red', badge: '#6a1b9a', hint: 'close-up + wide (required)' },
@@ -4779,11 +4811,32 @@ const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Marker symbols: tGCP triangle, Manhole circle+cross, GCP checker target, Other diamond. */
 const SYM = {
   tgcp: col => `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2.5 26.5 25H1.5Z" fill="${col}" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14" cy="17.5" r="2.8" fill="#fff"/></svg>`,
-  manhole: col => `<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11.5" fill="${col}" stroke="#fff" stroke-width="2.2"/><circle cx="14" cy="14" r="6" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M14 2.5v23M2.5 14h23" stroke="#fff" stroke-width="1.6"/></svg>`,
+  manhole: (col, shape) => shape === 'square'
+    ? `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2.5" y="2.5" width="23" height="23" rx="2.5" fill="${col}" stroke="#fff" stroke-width="2.2"/><rect x="8.2" y="8.2" width="11.6" height="11.6" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M14 2.5v23M2.5 14h23" stroke="#fff" stroke-width="1.6"/></svg>`
+    : `<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11.5" fill="${col}" stroke="#fff" stroke-width="2.2"/><circle cx="14" cy="14" r="6" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M14 2.5v23M2.5 14h23" stroke="#fff" stroke-width="1.6"/></svg>`,
   gcp: col => `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="2" fill="${col}" stroke="#fff" stroke-width="2.2"/><path d="M4.2 4.2H14V14H4.2ZM14 14h9.8v9.8H14Z" fill="#fff"/></svg>`,
   other: col => `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 1.8 26.2 14 14 26.2 1.8 14Z" fill="${col}" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14" cy="14" r="3" fill="#fff"/></svg>`
 };
 const SYM_ANCHOR = { tgcp: [14, 17.5], manhole: [14, 14], gcp: [14, 14], other: [14, 14] };
+/** Symbol of a point (manholes: round or square by manhole type). */
+const symOf = (p, col) => SYM[p.type](col, mhShape(p));
+/** Manhole type picker (Square row / Round row). onPick(key) is called on tap. */
+function mhPicker(cur, onPick) {
+  const wrap = h('div', { class: 'mhpick-wrap' });
+  for (const shape of ['square', 'round']) {
+    const row = h('div', { class: 'mhpick' });
+    for (const k of MH_ORDER[shape]) {
+      const d = MH_KINDS[k];
+      const b = h('button', { type: 'button', class: k === cur ? 'on' : null, 'data-k': k, title: mhKindLabel(k),
+        html: SYM.manhole(COLORS[d.color], shape) + '<span>' + esc(d.label) + '</span>' });
+      b.addEventListener('click', () => { wrap.querySelectorAll('.mhpick button').forEach(x => x.classList.toggle('on', x === b)); onPick(k); });
+      row.append(b);
+    }
+    wrap.append(h('div', { class: 'mhrow-l' }, shape === 'square' ? 'Square' : 'Round'), row);
+  }
+  wrap.append(h('small', { class: 'hint' }, 'Other: describe it in the note.'));
+  return wrap;
+}
 
 const Points = {
   all: new Map(), markers: new Map(), groups: null,
@@ -4794,6 +4847,7 @@ const Points = {
   normalize(p) {
     const n = Object.assign({ code: '?', type: 'tgcp', color: 'red', note: '', alt: null, accuracy: null, position_source: 'manual_crosshair', photos: [] }, p);
     if (!TYPES[n.type]) n.type = 'other';
+    if (n.type === 'manhole' && MH_KINDS[n.mhKind]) n.color = MH_KINDS[n.mhKind].color; else delete n.mhKind;
     return n;
   },
   async load() {
@@ -4852,7 +4906,7 @@ const Points = {
     const col = COLORS[p.color] || COLORS.red, st = this.photoStatus(p);
     return L.divIcon({
       className: 'mk-wrap', iconSize: [28, 28], iconAnchor: SYM_ANCHOR[p.type],
-      html: `<div class="mk${PPanel.id === p.id ? ' sel' : ''}${this.unlockedId === p.id ? ' unl' : ''}">${SYM[p.type](col)}<span class="mk-lbl">${esc(p.code)}${st.optional
+      html: `<div class="mk${PPanel.id === p.id ? ' sel' : ''}${this.unlockedId === p.id ? ' unl' : ''}">${symOf(p, col)}<span class="mk-lbl">${esc(p.code)}${st.optional
         ? (st.have ? `<i class="opt" title="photos (optional)">${st.have} ph</i>` : '')
         : `<i class="${st.done ? 'ok' : ''}" title="required photos">${st.have}/${st.need}</i>`}</span></div>`
     });
@@ -4936,6 +4990,7 @@ const Points = {
       lat: o.lat, lon: normLon(o.lon), alt: o.alt == null ? null : o.alt, accuracy: o.accuracy == null ? null : +o.accuracy.toFixed(2),
       created: now, updated: now, position_source: o.source, photos: []
     };
+    if (p.type === 'manhole' && MH_KINDS[o.mhKind]) { p.mhKind = o.mhKind; p.color = MH_KINDS[o.mhKind].color; }
     if (o.averaging) p.averaging = o.averaging; // GPS averaging details (source "gps_averaged")
     await this.save(p);
     if (navigator.storage && navigator.storage.persist && this.all.size === 1) navigator.storage.persist().catch(() => { });
@@ -4983,6 +5038,7 @@ const AddFlow = {
     if (State.placing) Place.stop();
     let type = TYPES[Settings.v.lastType] ? Settings.v.lastType : 'tgcp';
     let color = Points.defColor(type);
+    let mhk = MH_KINDS[Settings.v.lastMhKind] ? Settings.v.lastMhKind : 'sewer_mh';
     let autoCode = Points.nextCode(type);
     const body = h('div', {});
     body.innerHTML = `
@@ -4995,15 +5051,18 @@ const AddFlow = {
         <label class="fld"><span>Note (optional)</span><input type="text" id="afNote" autocomplete="off"></label>
       </div>
       <small class="err" id="afErr"></small>
-      <div class="fld"><span class="fld-label">Color</span><div class="swatches" id="afColors">
-        ${Object.keys(COLORS).map(c => `<button class="swatch sw-${c}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div></div>
+      <div class="fld" id="afColorFld"><span class="fld-label">Color</span><div class="swatches" id="afColors">
+        ${PT_COLORS.map(c => `<button class="swatch sw-${c}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div></div>
+      <div class="fld" id="afMhFld"><span class="fld-label">Manhole type</span></div>
       <div class="fld-label" style="margin-top:10px">3. Place it</div>
       <div class="methods" id="afMethods"></div>`;
     const code = $('#afCode', body), errEl = $('#afErr', body);
     const syncType = () => {
       $$('.typepick button', body).forEach(b => b.classList.toggle('on', b.dataset.t === type));
       $$('#afColors .swatch', body).forEach(b => b.classList.toggle('on', b.dataset.c === color));
+      $('#afColorFld', body).hidden = type === 'manhole'; $('#afMhFld', body).hidden = type !== 'manhole';
     };
+    $('#afMhFld', body).append(mhPicker(mhk, k => { mhk = k; }));
     $$('.typepick button', body).forEach(b => b.addEventListener('click', () => {
       if (b.dataset.t === type) return;
       type = b.dataset.t; color = Points.defColor(type);
@@ -5016,7 +5075,8 @@ const AddFlow = {
       const err = Points.validateCode(code.value);
       if (err) { errEl.textContent = err; code.focus(); return null; }
       errEl.textContent = '';
-      return { type, code: code.value.trim(), color, note: $('#afNote', body).value };
+      const mh = type === 'manhole' ? { mhKind: mhk, color: MH_KINDS[mhk].color } : {};
+      return Object.assign({ type, code: code.value.trim(), color, note: $('#afNote', body).value }, mh);
     };
     let modal;
     const methods = $('#afMethods', body);
@@ -5040,7 +5100,9 @@ const AddFlow = {
   },
   // "At my GPS location" = GpsAvg (section 7b): averaged over Settings.v.avgSeconds, position_source "gps_averaged".
   finish(p) {
-    Settings.v.lastType = p.type; Settings.v[TYPES[p.type].colorKey] = p.color; Settings.save();
+    Settings.v.lastType = p.type;
+    if (p.type === 'manhole') { if (p.mhKind) Settings.v.lastMhKind = p.mhKind; } else Settings.v[TYPES[p.type].colorKey] = p.color;
+    Settings.save();
     Points.ensureVisible(p.type);
     UI.toast(`${p.code} added (${SOURCE_LABEL[p.position_source] || p.position_source}).`, { type: 'ok', timeout: 2500 });
     PPanel.open(p.id);
@@ -5111,7 +5173,7 @@ const PPanel = {
     const names = PPhotos.fileNames(p);
     const el = $('#panel'); el.innerHTML = '';
     const head = h('div', { class: 'pn-head' },
-      h('span', { class: 'type-badge ' + p.type }, TYPES[p.type].label),
+      h('span', { class: 'type-badge ' + p.type }, TYPES[p.type].label + (mhLabel(p) ? ' · ' + mhLabel(p) : '')),
       h('h2', {}, p.code),
       h('button', { class: 'btn', 'aria-label': 'Close panel', onclick: () => this.close() }, '✕ Close'));
     const body = h('div', { class: 'pn-body' });
@@ -5134,18 +5196,21 @@ const PPanel = {
     };
     codeIn.addEventListener('change', commitCode);
     codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') codeIn.blur(); });
-    const sw = h('div', { class: 'swatches' }, Object.keys(COLORS).map(c => h('button', {
-      class: 'swatch sw-' + c + (p.color === c ? ' on' : ''), 'aria-label': c,
-      onclick: async () => { p.color = c; await Points.save(p); this.render(); }
-    })));
+    const isMh = p.type === 'manhole';
+    const sw = isMh
+      ? mhPicker(p.mhKind, async k => { p.mhKind = k; p.color = MH_KINDS[k].color; await Points.save(p); this.render(); })
+      : h('div', { class: 'swatches' }, PT_COLORS.map(c => h('button', {
+        class: 'swatch sw-' + c + (p.color === c ? ' on' : ''), 'aria-label': c,
+        onclick: async () => { p.color = c; await Points.save(p); this.render(); }
+      })));
     const note = h('textarea', { rows: '2', placeholder: 'Optional note (description, access, condition...)' });
     note.value = p.note || '';
     note.addEventListener('input', () => this.saveNote(p, note.value));
     note.addEventListener('blur', () => this.saveNote.flush());
+    const codeFld = h('label', { class: 'fld' }, h('span', {}, 'Point number / code'), codeIn, codeErr);
+    const colFld = h('div', { class: 'fld' }, h('span', { class: 'fld-label' }, isMh ? 'Manhole type' + (p.mhKind ? '' : ' (not set)') : 'Color'), sw);
     body.append(
-      h('div', { class: 'grid2' },
-        h('label', { class: 'fld' }, h('span', {}, 'Point number / code'), codeIn, codeErr),
-        h('div', { class: 'fld' }, h('span', { class: 'fld-label' }, 'Color'), sw)),
+      isMh ? codeFld : h('div', { class: 'grid2' }, codeFld, colFld), isMh ? colFld : null,
       h('label', { class: 'fld' }, h('span', {}, 'Note'), note));
 
     /* --- photos --- */
@@ -5161,12 +5226,7 @@ const PPanel = {
       for (const ph of list) {
         const img = h('img', { alt: names.get(ph.id) || '' });
         PPhotos.thumbURL(ph.id).then(u => { if (u) img.src = u; });
-        let hd = null;
-        if (ph.heading != null) {
-          const ok = role !== 'north' || Math.abs(Compass.deltaNorth(ph.heading)) <= 10;
-          hd = h('span', { class: 'hd ' + (role === 'north' ? (ok ? 'ok' : 'bad') : '') }, Math.round(ph.heading) + '°' + (ph.headingRef || ''));
-        }
-        thumbs.append(h('button', { class: 'thumb', title: 'View / retake / delete', onclick: () => this.viewPhoto(p.id, ph.id) }, img, hd, h('span', { class: 'fn' }, names.get(ph.id))));
+        thumbs.append(h('button', { class: 'thumb', title: 'View / retake / delete', onclick: () => this.viewPhoto(p.id, ph.id) }, img, h('span', { class: 'fn' }, names.get(ph.id))));
       }
       if (list.length) blk.append(thumbs);
       const label = roleLabel(p.type, role);
@@ -5248,15 +5308,13 @@ const PPanel = {
     if (!rec) return UI.toast('Photo data not found on this device.', { type: 'error' });
     const url = URL.createObjectURL(rec.blob);
     const name = PPhotos.fileNames(p).get(ph.id);
-    const dn = ph.heading != null ? Compass.deltaNorth(ph.heading) : null;
     const body = h('div', { class: 'viewer' }, h('img', { src: url, alt: name }),
       h('dl', { class: 'kv', style: 'margin-top:8px' },
         h('dt', {}, 'File'), h('dd', {}, name),
         h('dt', {}, 'Size'), h('dd', {}, `${ph.width}×${ph.height} px, ${fmtBytes(rec.blob.size)}`),
         h('dt', {}, 'Captured'), h('dd', {}, fmtDateTime(ph.captured) + ' (' + (ph.source === 'file' ? 'system camera / file' : 'in-app camera') + ')'),
-        h('dt', {}, 'Heading'), h('dd', {}, ph.heading != null ? `${ph.heading.toFixed(1)}° ${ph.headingRef === 'T' ? 'true' : 'magnetic'}` + (ph.role === 'north' ? (Math.abs(dn) <= 10 ? ' - facing North ✔' : ` - ${Math.round(Math.abs(dn))}° off North ⚠`) : '') : 'not recorded'),
-        h('dt', {}, 'North arrow'), h('dd', {}, hasNorthArrow(p.type, ph.role) ? (ph.northArrow ? 'burned into the photo (top-right)' : 'not added (no compass heading)') : 'no (not used for this photo type)'),
-        h('dt', {}, 'Device GPS'), h('dd', {}, ph.device ? `${ph.device.lat.toFixed(7)}, ${ph.device.lon.toFixed(7)} ±${(ph.device.acc || 0).toFixed(1)} m` : 'not available')));
+        h('dt', {}, 'North arrow'), h('dd', {}, hasNorthArrow(p.type, ph.role) ? (ph.northArrow ? 'burned into the photo (top-right, points to the top of the photo)' : 'not added') : 'no (not used for this photo type)'),
+        h('dt', {}, 'Photo position'), h('dd', {}, `point ${p.code}: ${p.lat.toFixed(7)}, ${p.lon.toFixed(7)} (follows the point when it is moved)`)));
     UI.modal({
       title: `${p.code} - ${roleLabel(p.type, ph.role)}`, wide: true, body, onClose: () => URL.revokeObjectURL(url),
       buttons: [
@@ -5363,21 +5421,14 @@ const Camera = {
     $('#camLive').hidden = true; $('#camReviewBar').hidden = false;
     let info = 'Check the photo, then Accept or Retake.', arrowNote = '';
     if (this.opts.northArrow) {
-      // heading was read when the shutter was pressed; system-camera photos have no shutter-time heading
-      if (source === 'camera' && heading != null) {
-        acc.disabled = true; $('#camReviewInfo').textContent = 'Adding north arrow...';
-        try {
-          const burned = await NorthArrow.burn(blob, heading);
-          if (token !== this._reviewToken) return; // retaken meanwhile
-          this.result.blob = blob = burned; this.result.northArrow = true; arrowNote = ' North arrow added (top-right).';
-        } catch (e) { arrowNote = ' Could not draw the north arrow: ' + errMsg(e); }
-        acc.disabled = false;
-      } else {
-        acc.textContent = 'Save without arrow';
-        arrowNote = source === 'file'
-          ? ' \u26a0 No north arrow: photos from the system camera have no compass heading at the shutter moment. Retake with the in-app camera, or save without arrow.'
-          : ' \u26a0 No compass heading at the shutter moment: the north arrow cannot be added. Allow motion sensors / wait for the compass and Retake, or save without arrow.';
-      }
+      // fixed north arrow: always points to the top of the photo (no compass heading involved)
+      acc.disabled = true; $('#camReviewInfo').textContent = 'Adding north arrow...';
+      try {
+        const burned = await NorthArrow.burn(blob);
+        if (token !== this._reviewToken) return; // retaken meanwhile
+        this.result.blob = blob = burned; this.result.northArrow = true; arrowNote = ' North arrow added (top-right).';
+      } catch (e) { arrowNote = ' Could not draw the north arrow: ' + errMsg(e); }
+      acc.disabled = false;
     }
     if (this.reviewUrl) URL.revokeObjectURL(this.reviewUrl);
     this.reviewUrl = URL.createObjectURL(blob);
@@ -5423,37 +5474,34 @@ const Camera = {
 };
 
 /**
- * Red north arrow (arrow + upright "N") burned into the top-right corner of a photo.
- * heading = compass heading of the image's "up" direction at the shutter moment (screen
- * rotation already applied by Compass), so true/magnetic north in the image is at -heading.
- * Size scales with the photo; thin white outline keeps it readable on light and dark ground.
+ * North arrow (arrowhead: left half white with black outline, right half black, "N" below)
+ * burned into the top-right corner of a photo. Fixed: it always points to the top of the
+ * photo, it is not rotated by any compass heading / declination. No white buffer around it.
  */
 const NorthArrow = {
-  draw(ctx, w, h, heading) {
+  draw(ctx, w, h) {
     const m = Math.min(w, h), S = Math.max(24, Math.round(m * 0.09)), pad = Math.round(m * 0.025);
-    const cx = w - pad - S / 2, cy = pad + S / 2;
+    const cx = w - pad - S * 0.58, cy = pad + S / 2;
+    const X = v => cx + v * S, Y = v => cy + v * S;
+    const tip = [0, -0.5], bl = [-0.27, 0.5], notch = [0, 0.12], br = [0.58, 0.5];   // proportions of the reference arrow
+    const poly = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); };
     ctx.save();
-    ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#e53935';
-    ctx.translate(cx, cy); ctx.rotate(-heading * Math.PI / 180);
-    const P = [[0, -0.5], [0.32, -0.05], [0.12, -0.05], [0.12, 0.46], [-0.12, 0.46], [-0.12, -0.05], [-0.32, -0.05]];
-    ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S)); ctx.closePath();
-    ctx.lineWidth = Math.max(2, S * 0.07); ctx.stroke(); ctx.fill();
-    ctx.restore();
-    ctx.save(); // "N" stays upright, just below the arrow
-    ctx.font = `900 ${Math.round(S * 0.52)}px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(2, S * 0.1); ctx.strokeStyle = '#fff'; ctx.fillStyle = '#e53935';
-    const ty = cy + S / 2 + S * 0.08;
-    ctx.strokeText('N', cx, ty); ctx.fillText('N', cx, ty);
+    ctx.lineJoin = 'miter'; ctx.lineWidth = Math.max(1.5, S * 0.025); ctx.strokeStyle = '#000';
+    poly([tip, bl, notch]); ctx.fillStyle = '#fff'; ctx.fill();   // left half: white
+    poly([tip, notch, br]); ctx.fillStyle = '#000'; ctx.fill();   // right half: black
+    poly([tip, bl, notch, br]); ctx.stroke();                     // black outline
+    ctx.font = `400 ${Math.round(S * 0.52)}px "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#000';
+    ctx.fillText('N', cx, cy + S / 2 + S * 0.22);
     ctx.restore();
     return { cx, cy, S };
   },
-  async burn(blob, heading) {
+  async burn(blob) {
     const src = await PPhotos.decode(blob);
     const w = src.naturalWidth || src.width, ht = src.naturalHeight || src.height;
     const c = document.createElement('canvas'); c.width = w; c.height = ht;
     const ctx = c.getContext('2d'); ctx.drawImage(src, 0, 0, w, ht); if (src.close) src.close();
-    this.draw(ctx, w, ht, heading);
+    this.draw(ctx, w, ht);
     const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
     c.width = c.height = 0;
     if (!out) throw new Error('Could not encode the photo.');
@@ -5478,11 +5526,10 @@ const PPhotos = {
   },
   async store(p, role, res, replaceId) {
     const proc = await this.process(res.blob);
-    const dev = res.device ? { lat: res.device.lat, lon: res.device.lon, alt: res.device.alt == null ? null : res.device.alt, acc: res.device.acc, ts: res.device.ts } : null;
-    const meta = { role, captured: res.captured, heading: res.heading == null ? null : +res.heading.toFixed(1), headingRef: res.headingRef,
-      device: dev, width: proc.width, height: proc.height, size: proc.blob.size, source: res.source, northArrow: !!res.northArrow };
+    // no compass heading and no device GPS are stored: the photo position is always the point position
+    const meta = { role, captured: res.captured, width: proc.width, height: proc.height, size: proc.blob.size, source: res.source, northArrow: !!res.northArrow };
     let ph = replaceId ? p.photos.find(x => x.id === replaceId) : null;
-    if (ph) Object.assign(ph, meta);
+    if (ph) { Object.assign(ph, meta); delete ph.heading; delete ph.headingRef; delete ph.device; }
     else {
       const seq = Math.max(0, ...p.photos.filter(x => x.role === role).map(x => x.seq || 0)) + 1;
       ph = Object.assign({ id: uid(), seq }, meta); p.photos.push(ph);
@@ -5547,19 +5594,18 @@ const PPhotos = {
   revoke(id) { const u = this.urls.get(id); if (u) { URL.revokeObjectURL(u); this.urls.delete(id); } },
   revokePoint(p) { for (const ph of p.photos) this.revoke(ph.id); },
   revokeAll() { for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear(); },
-  /** JPEG with EXIF (GPS, heading, date, description) for export. */
+  /** JPEG with EXIF (GPS = current point position, date, description) for export.
+      Written at export time, so a moved point gives its photos the new position. */
   async exportJpeg(p, ph, name) {
     const rec = await DB.get('pphotos', ph.id);
     if (!rec) throw new Error(`Photo data missing for ${p.code} (${ph.role}).`);
-    const dev = Settings.v.exifSource === 'device' && ph.device;
-    const lat = dev ? ph.device.lat : p.lat, lon = dev ? ph.device.lon : p.lon;
+    const lat = p.lat, lon = p.lon;
     const fromGps = p.position_source === 'gps' || p.position_source === 'gps_averaged';
-    const alt = dev ? ph.device.alt : (fromGps ? p.alt : null);
-    const acc = dev ? ph.device.acc : (fromGps ? p.accuracy : null);
+    const alt = fromGps ? p.alt : null;
     const crs = CRS.current(), xy = crs.geographic ? null : CRS.fwd(p.lat, p.lon, crs);
-    const comment = JSON.stringify({ point: toAscii(p.code), type: TYPES[p.type].label, role: ph.role, file: name, coord_source: dev ? 'device_gps_at_capture' : 'point',
-      crs: crs.epsg || toAscii(crs.name), e: xy ? +xy.x.toFixed(3) : null, n: xy ? +xy.y.toFixed(3) : null, heading_deg: ph.heading, heading_ref: ph.headingRef || null });
-    return Exif.write(rec.blob, { lat, lon, alt, acc, heading: ph.heading, headingRef: ph.headingRef, date: new Date(ph.captured || p.created),
+    const comment = JSON.stringify({ point: toAscii(p.code), type: TYPES[p.type].label, manhole_type: mhLabel(p) || undefined, role: ph.role, file: name, coord_source: 'point',
+      crs: crs.epsg || toAscii(crs.name), e: xy ? +xy.x.toFixed(3) : null, n: xy ? +xy.y.toFixed(3) : null });
+    return Exif.write(rec.blob, { lat, lon, alt, date: new Date(ph.captured || p.created),
       desc: `${toAscii(p.code)} ${ph.role}`, comment, w: ph.width, h: ph.height });
   }
 };
@@ -5591,8 +5637,6 @@ const Exif = {
       gps[G.GPSLongitudeRef] = o.lon >= 0 ? 'E' : 'W'; gps[G.GPSLongitude] = this.dms(o.lon);
     }
     if (o.alt != null && isFinite(o.alt)) { gps[G.GPSAltitudeRef] = o.alt < 0 ? 1 : 0; gps[G.GPSAltitude] = this.rat(Math.abs(o.alt), 100); }
-    if (o.heading != null && isFinite(o.heading)) { gps[G.GPSImgDirectionRef] = o.headingRef === 'T' ? 'T' : 'M'; gps[G.GPSImgDirection] = this.rat(o.heading, 100); }
-    if (o.acc != null && isFinite(o.acc) && G.GPSHPositioningError) gps[G.GPSHPositioningError] = this.rat(o.acc, 100);
     const u = o.date;
     gps[G.GPSDateStamp] = `${u.getUTCFullYear()}:${pad(u.getUTCMonth() + 1)}:${pad(u.getUTCDate())}`;
     gps[G.GPSTimeStamp] = [[u.getUTCHours(), 1], [u.getUTCMinutes(), 1], [u.getUTCSeconds(), 1]];
@@ -5803,7 +5847,7 @@ const GeoImport = {
     const created = P.created && !isNaN(Date.parse(P.created)) ? new Date(P.created).toISOString() : null;
     return {
       code, note: pick(['note', 'Note', 'notes', 'description', 'Description', 'desc', 'comment', 'remarks', 'aciklama', 'Aciklama']) || '',
-      color: COLORS[color] ? color : null, accuracy: num(P.accuracy_m != null ? P.accuracy_m : P.accuracy),
+      color: COLORS[color] ? color : null, mhKind: mhKindFrom(P.manhole_type), accuracy: num(P.accuracy_m != null ? P.accuracy_m : P.accuracy),
       alt: it.alt != null ? it.alt : num(P.alt_m != null ? P.alt_m : (P.ele != null ? P.ele : (P.elevation != null ? P.elevation : P.alt))), created
     };
   },
@@ -5848,7 +5892,7 @@ const GeoImport = {
       }
       if (!code || Points.validateCode(code)) code = Points.nextCode(type);
       const p = Points.normalize({
-        id: uid(), code, type, color: f.color || Points.defColor(type), note: f.note, lat: it.lat, lon: it.lon, alt: f.alt, accuracy: f.accuracy,
+        id: uid(), code, type, color: f.color || Points.defColor(type), mhKind: f.mhKind || undefined, note: f.note, lat: it.lat, lon: it.lon, alt: f.alt, accuracy: f.accuracy,
         created: f.created || now, updated: now, position_source: 'imported', photos: [], importId: it.fid, props: JSON.parse(JSON.stringify(it.props)), importFile: file.name
       });
       Points.all.set(p.id, p); ids.add(p.id); if (it.fid) ids.add(it.fid);
@@ -6174,7 +6218,7 @@ const FeatImport = {
         if (codes.has(key(code))) { let i = 2; while (codes.has(key(code + '_' + i))) i++; code = code + '_' + i; renum++; }
         codes.add(key(code));
         const id = typeof pf.id === 'string' && /^[\w-]{8,}$/.test(pf.id) && !ids.has(pf.id) ? pf.id : uid(); ids.add(id);
-        const p = Points.normalize({ id, code, type, color: COLORS[P.color] ? P.color : 'red', note: P.note || '', lat, lon: normLon(lon),
+        const p = Points.normalize({ id, code, type, color: COLORS[P.color] ? P.color : 'red', mhKind: mhKindFrom(P.manhole_type) || undefined, note: P.note || '', lat, lon: normLon(lon),
           alt: isFinite(P.alt_m) && P.alt_m !== null ? +P.alt_m : null, accuracy: isFinite(P.accuracy_m) && P.accuracy_m !== null ? +P.accuracy_m : null,
           created: iso(P.created) || t0, updated: iso(P.updated) || t0, position_source: SOURCE_LABEL[P.position_source] ? P.position_source : 'imported', photos: [] });
         if (P.gps_averaging && typeof P.gps_averaging === 'object') p.averaging = P.gps_averaging;
@@ -6188,9 +6232,7 @@ const FeatImport = {
           const u8 = await e.async('uint8array'), blob = new Blob([u8], { type: 'image/jpeg' });
           const t = await this.thumbOf(blob, 360); if (!t) phFail++;
           seq[role] = (seq[role] || 0) + 1;
-          const dg = x.device_gps;
-          const ph = { id: uid(), seq: seq[role], role, captured: x.captured || null, heading: x.heading_deg != null ? x.heading_deg : null, headingRef: x.heading_ref || null,
-            device: dg ? { lat: dg.lat, lon: dg.lon, alt: dg.alt_m != null ? dg.alt_m : null, acc: dg.accuracy_m != null ? dg.accuracy_m : null, ts: null } : null,
+          const ph = { id: uid(), seq: seq[role], role, captured: x.captured || null,
             width: x.width || (t && t.w) || null, height: x.height || (t && t.h) || null, size: blob.size, source: x.source || 'imported', northArrow: !!x.north_arrow };
           p.photos.push(ph); newPP.push({ id: ph.id, pointId: p.id, mime: 'image/jpeg', blob, thumb: t ? t.thumb : null });
         }
@@ -6420,11 +6462,11 @@ const MapExport = {
         const P = ll.map(q => map.project(q, 0)), xs = P.map(p => p.x), ys = P.map(p => p.y);
         const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
         const z = Math.log2(Math.min((cw * 0.86) / Math.max(1e-9, x1 - x0), (ch * (ch > cw ? 0.72 : 0.80)) / Math.max(1e-9, y1 - y0)));
-        return { center: map.unproject(L.point((x0 + x1) / 2, (y0 + y1) / 2), 0), z: clamp(z, 3, 22) };
+        return { center: map.unproject(L.point((x0 + x1) / 2, (y0 + y1) / 2), 0), z: clamp(z, 3, 24) };
       }
     }
     const sz = map.getSize();   // current view: everything visible on screen fits into the frame
-    return { center: map.getCenter(), z: clamp(map.getZoom() + Math.log2(Math.min(cw / sz.x, ch / sz.y)), 3, 22) };
+    return { center: map.getCenter(), z: clamp(map.getZoom() + Math.log2(Math.min(cw / sz.x, ch / sz.y)), 3, 24) };
   },
   async render(o, prog) {
     this.tainted = 0;
@@ -6505,8 +6547,8 @@ const MapExport = {
     for (const p of Points.list()) {
       if (!vis.includes(p.type) || !map.hasLayer(Points.groups[p.type])) continue;
       const [x, y] = P([p.lat, p.lon]); if (x < -200 * k || y < -200 * k || x > W + 200 * k || y > H + 200 * k) continue;
-      const col = COLORS[p.color] || COLORS.red, key = p.type + col;
-      if (!sym.has(key)) sym.set(key, await this.svgImage(SYM[p.type](col).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" ')));
+      const col = COLORS[p.color] || COLORS.red, key = p.type + mhShape(p) + col;
+      if (!sym.has(key)) sym.set(key, await this.svgImage(symOf(p, col).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" ')));
       const im = sym.get(key), [ax, ay] = SYM_ANCHOR[p.type], s = 28 * k;
       if (im) { ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 2.5 * k; ctx.drawImage(im, x - ax * k, y - ay * k, s, s); ctx.restore(); }
       const stt = Points.photoStatus(p), badge = stt.optional ? (stt.have ? { t: stt.have + ' ph', bg: '#e3f2fd', fg: '#0d2a4d' } : null) : { t: `${stt.have}/${stt.need}`, bg: stt.done ? '#c8e6c9' : '#ffe0b2', fg: stt.done ? '#0f3d12' : '#6d2a00' };
@@ -7203,9 +7245,8 @@ const Exporter = {
       let xy = null, cg = null;
       try { if (crs.geographic) { const g = CRS.fwd(p.lat, p.lon, crs); cg = { lat: CRS.fmtAngle(g.y, true), lon: CRS.fmtAngle(g.x, false) }; } else xy = CRS.fwd(p.lat, p.lon, crs); } catch (_) { }
       const photos = p.photos.slice().sort((a, b) => a.role.localeCompare(b.role) || a.seq - b.seq).map(ph => ({
-        id: ph.id, file: names.get(ph.id), role: ph.role, heading_deg: ph.heading, heading_ref: ph.headingRef || null,
-        captured: ph.captured, width: ph.width, height: ph.height, source: ph.source, north_arrow: !!ph.northArrow,
-        device_gps: ph.device ? { lat: ph.device.lat, lon: ph.device.lon, accuracy_m: ph.device.acc, alt_m: ph.device.alt } : null
+        id: ph.id, file: names.get(ph.id), role: ph.role,
+        captured: ph.captured, width: ph.width, height: ph.height, source: ph.source, north_arrow: !!ph.northArrow
       }));
       const north = photos.find(x => x.role === 'north');
       const st = Points.photoStatus(p);
@@ -7221,13 +7262,13 @@ const Exporter = {
         generator: creditLine(), app: APP.name, app_version: APP.version, project: Settings.v.projectName, exported: new Date().toISOString(),
         geometry_crs: 'WGS84 longitude/latitude (EPSG:4326, RFC 7946)',
         crs_name: crs.name, crs_epsg: crs.epsg || null, crs_proj4: crs.def, zone: crs.zone || null, axis_order: crs.geographic ? 'lat, lon' : 'E, N',
-        crs_note: crs.note || null, exif_coordinate_source: Settings.v.exifSource === 'device' ? 'device GPS at capture time' : 'point coordinates'
+        crs_note: crs.note || null, exif_coordinate_source: 'point coordinates (current position of the point)'
       },
       features: rows.map(r => ({
         type: 'Feature', id: r.p.id,
         geometry: { type: 'Point', coordinates: [r.p.lon, r.p.lat] },
         properties: {
-          number: r.p.code, type: TYPES[r.p.type].label, color: r.p.color, note: r.p.note || '',
+          number: r.p.code, type: TYPES[r.p.type].label, manhole_type: mhLabel(r.p) || null, color: r.p.color, note: r.p.note || '',
           lat: r.p.lat, lon: r.p.lon,
           easting: r.xy ? +r.xy.x.toFixed(3) : null, northing: r.xy ? +r.xy.y.toFixed(3) : null,
           crs_lat: r.cg ? r.cg.lat : null, crs_lon: r.cg ? r.cg.lon : null,
@@ -7235,7 +7276,6 @@ const Exporter = {
           accuracy_m: r.p.accuracy, alt_m: r.p.alt, created: r.p.created, updated: r.p.updated, position_source: r.p.position_source,
           ...Exporter.avgFields(r.p), gps_averaging: r.p.averaging || undefined,
           photo_count: r.photos.length, photo_files: r.photos.map(x => x.file).join(';'), photos_missing: r.missing.join(';'),
-          heading_deg: r.north ? r.north.heading_deg : null, heading_ref: r.north ? r.north.heading_ref : null,
           photos: r.photos.map(x => Object.assign({}, x, { id: undefined })),
           source_properties: r.p.props || undefined
         }
@@ -7245,8 +7285,8 @@ const Exporter = {
   csv(rows) {
     const crs = CRS.current();
     const q = v => { if (v == null) return ''; const s = String(v); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const cols = ['number', 'type', 'color', 'lat', 'lon', ...(crs.geographic ? ['crs_lat', 'crs_lon'] : ['easting', 'northing']), 'crs', 'zone', 'accuracy_m', 'alt_m',
-      'position_source', ...AVG_FIELDS, 'created', 'photo_files', 'photos_missing', 'heading_deg', 'heading_ref', 'note'];
+    const cols = ['number', 'type', 'manhole_type', 'color', 'lat', 'lon', ...(crs.geographic ? ['crs_lat', 'crs_lon'] : ['easting', 'northing']), 'crs', 'zone', 'accuracy_m', 'alt_m',
+      'position_source', ...AVG_FIELDS, 'created', 'photo_files', 'photos_missing', 'note'];
     const lines = [
       `# Prepared by ${creditLine()}`,
       `# Project: ${Settings.v.projectName} | Exported: ${fmtDateTime(new Date().toISOString())} | CRS: ${crs.name}${crs.epsg ? ' (' + crs.epsg + ')' : ''}${crs.zone ? ' ' + crs.zone : ''} | lat/lon = WGS84 decimal degrees | axis order ${crs.geographic ? 'lat, lon' : 'E, N'}`,
@@ -7254,11 +7294,11 @@ const Exporter = {
     ];
     for (const r of rows) {
       const v = {
-        number: r.p.code, type: TYPES[r.p.type].label, color: r.p.color, lat: r.p.lat.toFixed(9), lon: r.p.lon.toFixed(9),
+        number: r.p.code, type: TYPES[r.p.type].label, manhole_type: mhLabel(r.p), color: r.p.color, lat: r.p.lat.toFixed(9), lon: r.p.lon.toFixed(9),
         easting: r.xy ? r.xy.x.toFixed(3) : '', northing: r.xy ? r.xy.y.toFixed(3) : '', crs_lat: r.cg ? r.cg.lat : '', crs_lon: r.cg ? r.cg.lon : '',
         crs: crs.epsg || crs.name, zone: crs.zone || '', accuracy_m: r.p.accuracy, alt_m: r.p.alt == null ? '' : r.p.alt.toFixed(2),
         position_source: r.p.position_source, ...this.avgFields(r.p), created: r.p.created, photo_files: r.photos.map(x => x.file).join(';'), photos_missing: r.missing.join(';'),
-        heading_deg: r.north && r.north.heading_deg != null ? r.north.heading_deg : '', heading_ref: r.north ? r.north.heading_ref || '' : '', note: r.p.note || ''
+        note: r.p.note || ''
       };
       lines.push(cols.map(c => q(v[c])).join(','));
     }
@@ -7269,7 +7309,6 @@ const Exporter = {
     const nP = rows.reduce((s, r) => s + r.photos.length, 0);
     const counts = TYPE_ORDER.map(t => `${TYPES[t].label} ${rows.filter(r => r.p.type === t).length}`).join(', ');
     const miss = rows.filter(r => r.missing.length).map(r => `  - ${toAscii(r.p.code)}: missing ${r.missing.join(', ')}`);
-    const badN = rows.filter(r => r.north && r.north.heading_deg != null && Math.abs(Compass.deltaNorth(r.north.heading_deg)) > 10).map(r => `  - ${toAscii(r.p.code)}: heading ${r.north.heading_deg} deg`);
     const avgRows = rows.filter(r => r.p.averaging);
     const avgWarn = avgRows.filter(r => r.p.averaging.samples_used < AVG.MIN_FIXES || r.p.averaging.threshold_relaxed || r.p.averaging.est_accuracy_m > r.p.averaging.accuracy_threshold_m)
       .map(r => { const a = r.p.averaging; return `  - ${toAscii(r.p.code)}: ${a.samples_used} fixes used, est. +-${a.est_accuracy_m} m` + (a.threshold_relaxed ? ', no fix met the threshold (all used)' : '') + (a.est_accuracy_m > a.accuracy_threshold_m ? `, worse than ${a.accuracy_threshold_m} m threshold` : ''); });
@@ -7344,20 +7383,22 @@ const Exporter = {
       '',
       'POINT TYPES AND PHOTO NAMING',
       '  tGCP    (temporary GCP): {POINTNO}_close.jpg + {POINTNO}_wide.jpg - required',
-      '  Manhole                : {POINTNO}_north.jpg (North facing Birds eye, red north arrow top-right) - required',
+      '  Manhole                : {POINTNO}_north.jpg (North facing Birds eye, north arrow top-right pointing to the top of the photo) - required',
       '                           {POINTNO}_wide.jpg (Wide angle, no north arrow) - optional',
       '  GCP     (ground control): {POINTNO}_close.jpg + {POINTNO}_wide.jpg - required',
       '  Other                  : {POINTNO}_close.jpg / _wide.jpg - optional',
       '  Extra photos of the same kind: _2, _3 ... Point numbers are converted to ASCII for file names.',
+      '  Manhole types (shape + color): square green = Storm Pump, square red = Sewer Pump, square blue = Electrical,',
+      '    square purple = Other (square); round red = Sewer MH, round green = Storm MH, round purple = Other (round).',
+      '    "Other" types are described in the note. Column: manhole_type.',
       '',
       'EXIF',
-      `  GPS position: ${Settings.v.exifSource === 'device' ? 'device GPS at capture time (falls back to point coordinates if no fix)' : 'point coordinates'} (WGS-84).`,
-      `  GPSImgDirection: compass heading at capture, ref M = magnetic, T = true (declination correction ${Number(Settings.v.declination) || 0} deg).`,
-      '  GPSAltitude: device-reported altitude when available (low accuracy).',
+      '  GPS position: point coordinates (WGS-84), written at export time - a moved point moves its photos too.',
+      '  No compass heading and no device GPS accuracy are written.',
+      '  GPSAltitude: point altitude when the point came from GPS (low accuracy).',
       '  ImageDescription: point number + photo type. UserComment: JSON summary.',
       '',
       miss.length ? 'MISSING PHOTOS\n' + miss.join('\n') : 'MISSING PHOTOS\n  none',
-      badN.length ? '\nMANHOLE PHOTOS NOT WITHIN +-10 DEG OF NORTH\n' + badN.join('\n') : null,
       ''
     ].filter(x => x != null).join('\r\n');
   },
@@ -7408,15 +7449,15 @@ const Exporter = {
       for (const ph of r.photos) {
         if (prog.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
         const rec = await DB.get('pphotos', ph.id);
-        photos.push({ file: ph.file, role: ph.role, heading: ph.heading_deg, ref: ph.heading_ref, thumb: rec ? await blobToDataURL(rec.thumb || rec.blob) : null });
+        photos.push({ file: ph.file, role: ph.role, thumb: rec ? await blobToDataURL(rec.thumb || rec.blob) : null });
         i++; prog.set(i / Math.max(1, total) * 90, `Embedding thumbnails ${i}/${total}`);
       }
-      pts.push({ code: r.p.code, type: r.p.type, label: TYPES[r.p.type].label, color: COLORS[r.p.color] || COLORS.red, note: r.p.note || '', lat: r.p.lat, lon: r.p.lon,
+      pts.push({ code: r.p.code, type: r.p.type, sk: r.p.type === 'manhole' && mhShape(r.p) === 'square' ? 'manhole_sq' : r.p.type, label: TYPES[r.p.type].label + (mhLabel(r.p) ? ' - ' + mhLabel(r.p) : ''), color: COLORS[r.p.color] || COLORS.red, note: r.p.note || '', lat: r.p.lat, lon: r.p.lon,
         a: f.a, b: f.b, aL: f.aLabel, bL: f.bLabel, acc: r.p.accuracy,
         src: (SOURCE_LABEL[r.p.position_source] || r.p.position_source) + (r.p.averaging ? ` - ${r.p.averaging.samples_used} fixes, ${r.p.averaging.duration_s} s` : ''), created: fmtDateTime(r.p.created), missing: r.missing, photos });
     }
     const data = { project: Settings.v.projectName, exported: fmtDateTime(new Date().toISOString()), crs: CRS.label(crs) + (crs.zone ? ' / ' + crs.zone : ''),
-      tiles: Object.values(BASES).filter(d => d.url).map(d => ({ name: d.name, url: d.url.replace('?blankTile=false', ''), attribution: d.attr, maxNativeZoom: Math.min(d.maxNative || 19, 18) })), feats: Feat.list().filter(f => f.kind !== 'boundary').map(f => ({ k: f.kind, t: Feat.title(f), n: f.name || '', s: f.status | 0, st: ST[f.kind][f.status | 0], note: f.note || '', ll: f.ll.map(p => [+p[0].toFixed(7), +p[1].toFixed(7)]) })), types: TYPE_ORDER.map(t => ({ k: t, label: TYPES[t].label })), sym: Object.fromEntries(TYPE_ORDER.map(t => [t, SYM[t]('__C__')])), anchor: SYM_ANCHOR, points: pts, credit: { name: APP_AUTHOR.name, url: APP_AUTHOR.url } };
+      tiles: Object.values(BASES).filter(d => d.url).map(d => ({ name: d.name, url: d.url.replace('?blankTile=false', ''), attribution: d.attr, maxNativeZoom: Math.min(d.maxNative || 19, 18) })), feats: Feat.list().filter(f => f.kind !== 'boundary').map(f => ({ k: f.kind, t: Feat.title(f), n: f.name || '', s: f.status | 0, st: ST[f.kind][f.status | 0], note: f.note || '', ll: f.ll.map(p => [+p[0].toFixed(7), +p[1].toFixed(7)]) })), types: TYPE_ORDER.map(t => ({ k: t, label: TYPES[t].label })), sym: Object.assign(Object.fromEntries(TYPE_ORDER.map(t => [t, SYM[t]('__C__')])), { manhole_sq: SYM.manhole('__C__', 'square') }), anchor: SYM_ANCHOR, points: pts, credit: { name: APP_AUTHOR.name, url: APP_AUTHOR.url } };
     const json = JSON.stringify(data).replace(/</g, '\\u003c');
     const lcss = $('#lib-leaflet-css').textContent, ljs = $('#lib-leaflet').textContent;
     const title = esc(Settings.v.projectName) + ' - snapshot';
@@ -7454,8 +7495,8 @@ var D=JSON.parse(document.getElementById('data').textContent);
 function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 document.querySelector('#side h1').textContent=D.project+' (snapshot)';
 document.querySelector('#side .meta').textContent='Exported '+D.exported+' | CRS: '+D.crs+' | Base maps need internet unless cached.';
-var map=L.map('map',{maxZoom:22});
-var bases={};D.tiles.forEach(function(t,i){var l=L.tileLayer(t.url,{maxZoom:22,maxNativeZoom:t.maxNativeZoom||19,attribution:t.attribution});bases[t.name]=l;if(!i)l.addTo(map);});
+var map=L.map('map',{maxZoom:24});
+var bases={};D.tiles.forEach(function(t,i){var l=L.tileLayer(t.url,{maxZoom:24,maxNativeZoom:t.maxNativeZoom||19,attribution:t.attribution});bases[t.name]=l;if(!i)l.addTo(map);});
 var g={},ov={},fg=null,fl=document.getElementById('flt');
 D.types.forEach(function(t){g[t.k]=L.layerGroup().addTo(map);ov[t.label]=g[t.k];
  var l=document.createElement('label');l.innerHTML='<input type="checkbox" checked data-k="'+t.k+'"> '+e(t.label);fl.appendChild(l);});
@@ -7464,8 +7505,8 @@ L.control.layers(bases,ov).addTo(map);
 L.control.scale({imperial:false}).addTo(map);
 var list=document.getElementById('list'),all=[];
 D.points.forEach(function(p){
- var icon=L.divIcon({className:'',iconSize:[28,28],iconAnchor:D.anchor[p.type]||[14,14],html:'<div class="mk">'+D.sym[p.type].split('__C__').join(p.color)+'<span>'+e(p.code)+'</span></div>'});
- var ph=p.photos.map(function(x){return '<div class="ph">'+(x.thumb?'<img src="'+x.thumb+'" alt="">':'')+'<br>'+e(x.file)+(x.heading!=null?'<br>heading '+Math.round(x.heading)+'&deg;'+e(x.ref||''):'')+'</div>';}).join('');
+ var icon=L.divIcon({className:'',iconSize:[28,28],iconAnchor:D.anchor[p.type]||[14,14],html:'<div class="mk">'+(D.sym[p.sk]||D.sym[p.type]).split('__C__').join(p.color)+'<span>'+e(p.code)+'</span></div>'});
+ var ph=p.photos.map(function(x){return '<div class="ph">'+(x.thumb?'<img src="'+x.thumb+'" alt="">':'')+'<br>'+e(x.file)+'</div>';}).join('');
  var html='<div class="pop"><b>'+e(p.code)+'</b> ('+e(p.label)+')<br><span class="c">'+e(p.aL)+' '+e(p.a)+'<br>'+e(p.bL)+' '+e(p.b)+'</span><br>'+(p.note?e(p.note)+'<br>':'')+'<small>Source: '+e(p.src)+(p.acc!=null?' | GPS &plusmn;'+p.acc+' m':'')+' | '+e(p.created)+'</small>'+(p.missing.length?'<br><b style="color:#b71c1c">Missing: '+e(p.missing.join(', '))+'</b>':'')+'<br>'+ph+'</div>';
  var m=L.marker([p.lat,p.lon],{icon:icon}).bindPopup(html,{maxWidth:360,minWidth:200}).addTo(g[p.type]);all.push(m);
  var b=document.createElement('button');b.innerHTML='<b>'+e(p.code)+'</b> '+e(p.label)+' - '+p.photos.length+' photo(s)'+(p.missing.length?' <span class="miss">missing '+e(p.missing.join(', '))+'</span>':'');
@@ -7696,7 +7737,7 @@ const TileLoader = {
   }
 };
 const CachedLayer = L.GridLayer.extend({
-  initialize(cid, def, opts) { this.cid = cid; this.def = def; L.setOptions(this, Object.assign({ maxZoom: 22, maxNativeZoom: def.maxNative, attribution: def.attr, keepBuffer: 3, maxFb: 6 }, opts)); },
+  initialize(cid, def, opts) { this.cid = cid; this.def = def; L.setOptions(this, Object.assign({ maxZoom: 24, maxNativeZoom: def.maxNative, attribution: def.attr, keepBuffer: 3, maxFb: 6 }, opts)); },
   createTile(coords, done) {
     const c = document.createElement('canvas'); c.width = c.height = 256;
     TileLoader.load(this.cid, this.def, coords.z, coords.x, coords.y, this.options.maxFb).then(r => {
@@ -7716,7 +7757,7 @@ const MapUI = {
   map: null, bases: {}, layersCtl: null, cursor: null, hotelPin: null,
   resize() { if (this.map) setTimeout(() => this.map.invalidateSize(), 60); },
   init() {
-    const map = this.map = L.map('map', { zoomControl: false, maxZoom: 22, minZoom: 3, zoomSnap: 0.5, wheelPxPerZoomLevel: 90, tapTolerance: 20, boxZoom: false });
+    const map = this.map = L.map('map', { zoomControl: false, maxZoom: 24, minZoom: 3, zoomSnap: 0.5, wheelPxPerZoomLevel: 90, tapTolerance: 20, boxZoom: false });
     // PDF site plans: one pane each at 300+ (Sheets.paneFor); their adjust handles: sheetUi 660
     const panes = { rasterPane: 240, krokiPane: 250, maskPane: 380, areaPane: 410, bldPane: 420, roadPane: 430, techPane: 434, roomPane: 437, bndPane: 440, drawPane: 455, labelPane: 610, gpsPane: 630, handlePane: 640, cpPane: 650, sheetUi: 660 };
     for (const [n, z] of Object.entries(panes)) { const p = map.createPane(n); p.style.zIndex = z; if (['krokiPane', 'maskPane', 'labelPane', 'drawPane', 'sheetUi'].includes(n)) p.style.pointerEvents = 'none'; }
@@ -8244,7 +8285,6 @@ const SettingsUI = {
         <label class="fld"><span>GPS accuracy limit (m)</span><input type="number" id="sAcc" min="1" max="100" step="1"></label>
       </div>
       <div class="grid3">
-        <label class="fld"><span>Photo EXIF position</span><select id="sExif"><option value="point">Point coordinates</option><option value="device">Device GPS at capture</option></select></label>
         <label class="fld"><span>Magnetic declination (°)</span><input type="number" id="sDecl" step="0.1"></label>
         <label class="fld"><span>Photo long edge (px)</span><select id="sPhEdge"><option value="2048">2048</option><option value="3000">3000</option><option value="4000">4000</option><option value="0">Original</option></select></label>
       </div>
@@ -8273,14 +8313,13 @@ const SettingsUI = {
     $b('#sWb').value = v.weights.b; $b('#sWr').value = v.weights.r; $b('#sWa').value = v.weights.a; $b('#sWt').value = v.weights.t || 0; $b('#sWm').value = v.weights.m || 0;
     $b('#sGps').checked = v.gpsOnStart; $b('#sWake').checked = v.wake; $b('#sCache').checked = v.autoCache;
     $b('#sProj').value = v.projectName; $b('#sGeoF').value = v.geoFormat; $b('#sAvg').value = v.avgSeconds; $b('#sAcc').value = v.accThreshold;
-    $b('#sExif').value = v.exifSource; $b('#sDecl').value = v.declination; $b('#sPhEdge').value = String(v.photoMaxEdge); $b('#sDrag').checked = !!v.allowDrag;
+    $b('#sDecl').value = v.declination; $b('#sPhEdge').value = String(v.photoMaxEdge); $b('#sDrag').checked = !!v.allowDrag;
     $b('#sPfT').value = v.tgcpPrefix; $b('#sPfM').value = v.mhPrefix; $b('#sPfG').value = v.gcpPrefix + ' / ' + v.otherPrefix;
     $b('#sProj').onchange = e => { const t = e.target.value.trim(); if (t) Settings.set('projectName', t); else e.target.value = v.projectName; };
     $b('#sCrs').onchange = e => { Settings.set('crsId', e.target.value); Readout.update(); if (PPanel.id) PPanel.render(); };
     $b('#sGeoF').onchange = e => { Settings.set('geoFormat', e.target.value); if (PPanel.id) PPanel.render(); };
     $b('#sAvg').onchange = e => { const n = clamp(Math.round(+e.target.value || 20), 5, 120); e.target.value = n; Settings.set('avgSeconds', n); };
     $b('#sAcc').onchange = e => { const n = clamp(+e.target.value || 20, 1, 100); e.target.value = n; Settings.set('accThreshold', n); };
-    $b('#sExif').onchange = e => Settings.set('exifSource', e.target.value);
     $b('#sDecl').onchange = e => Settings.set('declination', +e.target.value || 0);
     $b('#sPhEdge').onchange = e => Settings.set('photoMaxEdge', +e.target.value);
     $b('#sDrag').onchange = e => { Settings.set('allowDrag', e.target.checked); Points.setDraggable(); };
