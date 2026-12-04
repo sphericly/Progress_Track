@@ -1072,8 +1072,11 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; }
 .sh-cp.p b { position: absolute; left: 36px; top: 6px; background: #ff6f00; color: #fff; padding: 0 6px; border-radius: 6px; font: 800 13px/20px system-ui; }
 /* layer menu: PDF opacity */
 .lp-group { margin: 2px 0 4px; }
+.lp-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+.lp-close { border: 2px solid var(--border); background: var(--surface); color: inherit; border-radius: 8px; width: 34px; height: 30px; font-size: 15px; cursor: pointer; }
 .lp-head { display: flex; align-items: center; gap: 6px; }
-.lp-head label { flex: 1; display: flex; align-items: center; }
+.lp-head .lp-master { display: flex; align-items: center; padding: 6px 0; }
+.lp-head .lp-name { flex: 1; cursor: pointer; padding: 6px 0; user-select: none; }
 .lp-head b { font-size: 16px; }
 .lp-n { color: var(--muted); font-size: 13px; font-weight: 700; margin-left: 4px; }
 .lp-arrow { border: 2px solid var(--border); background: var(--surface); color: var(--fg, inherit); border-radius: 8px; width: 34px; height: 30px; font-size: 15px; line-height: 1; cursor: pointer; }
@@ -1482,7 +1485,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
    ========================================================================= */
 
 /* == 1. Constants and helpers ============================================ */
-const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.9.3', schema: 1 };
+const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.9.4', schema: 1 };
 const HOTEL = { lat: 36.858694, lng: 31.014583, label: "36°51'31.3\"N 31°00'52.5\"E" };
 const GEO = JSON.parse(document.getElementById('geo-data').textContent);
 const KROKI_URL = 'data:image/jpeg;base64,' + document.getElementById('kroki-data').textContent.trim();
@@ -7772,9 +7775,17 @@ const LayerPanel = {
   open: { poly: false, pts: false },
   POLY: [['building', 'Buildings'], ['tech', 'Technical areas'], ['room', 'Rooms'], ['area', 'Areas (pools, pitches, beach…)'], ['road', 'Paths / walkways']],
   patch(ctl) {
+    // Open / close: Leaflet opens the list on "mouseenter", which phones also send at the start of a tap. The list then
+    // appears under the finger and the same tap lands on a box in it (and the list closes again on the next "mouseleave").
+    // Now: a real mouse opens it by hovering, a finger / pen by tapping the button; it closes on a map tap or with ✕.
+    const cont = ctl._container, P = L.Control.Layers.prototype;
+    L.DomEvent.off(cont, { mouseenter: P._expandSafely, mouseleave: P.collapse }, ctl);
+    cont.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') ctl._expandSafely(); });
+    cont.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') ctl.collapse(); });
     const up = ctl._update, ex = ctl.expand;
     ctl._update = function () { const r = up.apply(this, arguments); LayerPanel.render(this); return r; };
-    ctl.expand = function () { const r = ex.apply(this, arguments); LayerPanel.render(this); return r; };
+    // rebuild only when the list opens (not on every hover / tap inside an open list: a rebuild under the finger swallows the tap)
+    ctl.expand = function () { const was = this._container && this._container.classList.contains('leaflet-control-layers-expanded'); const r = ex.apply(this, arguments); if (!was) LayerPanel.render(this); return r; };
   },
   polyOn(k) { return Settings.v.layers[k] !== false; },
   setPoly(k, on) {
@@ -7796,10 +7807,18 @@ const LayerPanel = {
     const master = h('input', { type: 'checkbox' }); master.checked = n > 0; master.indeterminate = n > 0 && n < items.length;
     master.addEventListener('change', () => { setAll(master.checked); this.after(); });
     const open = this.open[key];
-    const arrow = h('button', { class: 'lp-arrow', type: 'button', 'aria-expanded': String(open), title: open ? 'Hide classes' : 'Show classes',
-      onclick: e => { e.preventDefault(); e.stopPropagation(); this.open[key] = !this.open[key]; this.render(); } }, open ? '▾' : '▸');
-    const head = h('div', { class: 'lp-head' }, h('label', {}, master, h('b', {}, title), h('span', { class: 'lp-n' }, ` ${n}/${items.length}`)), arrow);
     const kids = h('div', { class: 'lp-kids', hidden: !open || null });
+    // open / close in place (no rebuild): ▸ arrow or the group title
+    const arrow = h('button', { class: 'lp-arrow', type: 'button', 'aria-expanded': String(open), title: open ? 'Hide classes' : 'Show classes' }, open ? '▾' : '▸');
+    const toggle = e => {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      const o = this.open[key] = !this.open[key];
+      kids.hidden = !o; arrow.textContent = o ? '▾' : '▸'; arrow.setAttribute('aria-expanded', String(o)); arrow.title = o ? 'Hide classes' : 'Show classes';
+    };
+    arrow.addEventListener('click', toggle);
+    const name = h('span', { class: 'lp-name', role: 'button', tabindex: '0' }, h('b', {}, title), h('span', { class: 'lp-n' }, ` ${n}/${items.length}`));
+    name.addEventListener('click', toggle);
+    const head = h('div', { class: 'lp-head' }, h('label', { class: 'lp-master', title: 'All on / off' }, master), name, arrow);
     for (const [k, label, icon] of items) {
       const cb = h('input', { type: 'checkbox' }); cb.checked = isOn(k);
       cb.addEventListener('change', () => { setOne(k, cb.checked); this.after(); });
@@ -7816,7 +7835,8 @@ const LayerPanel = {
     const polys = this.group('poly', 'Polygons', this.POLY, k => this.polyOn(k), (k, on) => this.setPoly(k, on), on => this.POLY.forEach(([k]) => this.setPoly(k, on)));
     const ptItems = TYPE_ORDER.map(t => [t, TYPES[t].label, SYM[t](TYPES[t].badge)]);
     const pts = this.group('pts', 'Points', ptItems, t => this.ptOn(t), (t, on) => this.setPt(t, on), on => this.setPoints(on));
-    sec.insertBefore(h('div', { class: 'lp-x lp-top' }, polys, pts, sep(), h('div', { class: 'lp-title' }, 'Base map')), sec.firstChild);
+    const close = h('button', { class: 'lp-close', type: 'button', title: 'Close', 'aria-label': 'Close the layer list', onclick: e => { e.preventDefault(); e.stopPropagation(); ctl.collapse(); } }, '✕');
+    sec.insertBefore(h('div', { class: 'lp-x lp-top' }, h('div', { class: 'lp-bar' }, h('span', { class: 'lp-title' }, 'Layers'), close), polys, pts, sep(), h('div', { class: 'lp-title' }, 'Base map')), sec.firstChild);
     // title over the orthophoto / PDF boxes drawn by Leaflet
     const ovl = ctl._overlaysList;
     if (ovl && ovl.children.length) ovl.parentNode.insertBefore(h('div', { class: 'lp-x lp-title' }, 'Orthophotos & PDF plans'), ovl);
