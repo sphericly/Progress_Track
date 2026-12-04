@@ -798,6 +798,13 @@ body.panel-open #minimapBox { display: none; }
 #minimap { height: 150px; border-top: 1px solid var(--line); }
 #minimapBox.collapsed #minimap { display: none; }
 #minimapBox.collapsed { width: 140px; }
+#btnLabels { gap: 5px; font-weight: 800; }
+#btnLabels svg { width: 20px; height: 20px; }
+#btnLabels:not(.on) { opacity: .55; }
+#btnLabels:not(.on) span { text-decoration: line-through; }
+#btnLabels.on { border-color: var(--accent, #e8590c); }
+.lbl-opts label.check { padding: 6px 0; }
+.lbl-opts .fl.lbl-prev { display: inline-block; margin-left: 8px; transform: none; vertical-align: middle; }
 #topbar .btn.icon-only { padding-left: calc(10px * var(--k, 1)); padding-right: calc(10px * var(--k, 1)); }
 #tbNorth svg { transition: transform .08s linear; }
 #crosshair { position: absolute; left: 50%; top: 50%; width: 110px; height: 110px; margin: -55px 0 0 -55px; z-index: 850; pointer-events: none; }
@@ -1254,6 +1261,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; }
     <div class="seg" id="filterSeg" role="group" aria-label="Filter by status">
       <button data-f="all" class="on" title="Show all statuses">All</button><button data-f="0" title="Red: Not surveyed / Not started"><i class="dot d0"></i><span class="long">Red</span></button><button data-f="1" title="Yellow: Surveyed / Partial"><i class="dot d1"></i><span class="long">Yellow</span></button><button data-f="2" title="Green: Scan complete / Done"><i class="dot d2"></i><span class="long">Green</span></button>
     </div>
+    <button id="btnLabels" class="btn lbl-btn" type="button" title="Labels on / off (hold: label settings)" aria-label="Labels on / off. Hold for label settings." aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11l7 7-7 7H3Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg><span>Abc</span></button>
     <div class="spacer"></div>
     <button id="btnData" class="btn primary icon-only" title="Export (ZIP package)" aria-label="Export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     <button id="btnImport" class="btn icon-only" title="Import an export ZIP" aria-label="Import ZIP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -1485,7 +1493,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
    ========================================================================= */
 
 /* == 1. Constants and helpers ============================================ */
-const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.9.4', schema: 1 };
+const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.9.5', schema: 1 };
 const HOTEL = { lat: 36.858694, lng: 31.014583, label: "36°51'31.3\"N 31°00'52.5\"E" };
 const GEO = JSON.parse(document.getElementById('geo-data').textContent);
 const KROKI_URL = 'data:image/jpeg;base64,' + document.getElementById('kroki-data').textContent.trim();
@@ -1767,7 +1775,7 @@ const TileStore = {
 /* == 4. Ayarlar ve tema =================================================== */
 const DEFAULTS = {
   theme: 'light', base: 'esri', weights: { b: 60, r: 40, a: 0, t: 0, m: 0 }, filter: [0, 1, 2],
-  labels: true, mask: true, hotelPin: false, pointsHidden: false, autoCache: true, gpsOnStart: true, wake: true,
+  labels: true, labelMode: 'num', mask: true, hotelPin: false, pointsHidden: false, autoCache: true, gpsOnStart: true, wake: true,
   layers: { building: true, area: true, tech: true, room: true, road: true, boundary: true, kroki: true },
   readoutCollapsed: false, minimapCollapsed: false, hudOpen: false, hudRows: 'br', hudKinds: ['building', 'road'], schema: APP.schema,
   planCtl: true,
@@ -2347,7 +2355,7 @@ const Feat = {
       if (isNew) { o.main = L.polygon(f.ll, this.style(f)); o.main.on('click', click); }
       else { o.main.setLatLngs(f.ll); o.main.setStyle(this.style(f)); }
       const c = labelPoint(f.ll), sel = this.sel === f.id;
-      const html = `<span class="fl s${f.status | 0}${f.kind !== 'building' ? ' ' + f.kind : ''}${sel ? ' sel' : ''}">${esc(f.num != null ? f.num : '?')}</span>`;
+      const html = `<span class="fl s${f.status | 0}${f.kind !== 'building' ? ' ' + f.kind : ''}${sel ? ' sel' : ''}">${esc(this.labelText(f))}</span>`;
       this.setLabel(o, c, html, f.kind);
     } else if (f.kind === 'road') {
       const s = f.status | 0, sel = this.sel === f.id;
@@ -2357,7 +2365,7 @@ const Feat = {
         o.cas = L.polyline(f.ll, cas); o.main = L.polyline(f.ll, ln);
         o.hit = L.polyline(f.ll, { pane: 'roadPane', weight: 20, opacity: 0, interactive: true, lineCap: 'round' }); o.hit.on('click', click);
       } else { o.cas.setLatLngs(f.ll).setStyle(cas); o.main.setLatLngs(f.ll).setStyle(ln); o.hit.setLatLngs(f.ll); }
-      const html = `<span class="fl road s${s}${sel ? ' sel' : ''}">${esc(f.code || '?')}</span>`, mid = lineMid(f.ll);
+      const html = `<span class="fl road s${s}${sel ? ' sel' : ''}">${esc(this.labelText(f))}</span>`, mid = lineMid(f.ll);
       this.setLabel(o, mid, html, 'road');
     } else if (f.kind === 'boundary') {
       const ring = f.ll.concat([f.ll[0]]), sel = this.sel === f.id;
@@ -2408,6 +2416,31 @@ const Feat = {
     const m = MapUI.map, z = m.getZoom();
     const showB = Settings.v.labels && z >= 18, showR = Settings.v.labels && z >= 19, c = m.getContainer();
     c.classList.toggle('lbl-b-off', !showB); c.classList.toggle('lbl-r-off', !showR);
+    const b = $('#btnLabels'); if (b) { b.classList.toggle('on', !!Settings.v.labels); b.setAttribute('aria-pressed', String(!!Settings.v.labels)); }
+  },
+  /** label button: tap = labels on / off; hold (or right-click) = label settings */
+  initLabelBtn() {
+    const b = $('#btnLabels'); if (!b) return;
+    let t = null, held = false, x0 = 0, y0 = 0;
+    const stop = () => { if (t) { clearTimeout(t); t = null; } };
+    b.addEventListener('pointerdown', e => { if (e.button > 0) return; held = false; x0 = e.clientX; y0 = e.clientY; stop(); t = setTimeout(() => { t = null; held = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) { } this.labelSettings(); }, 550); });
+    b.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 12) stop(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
+    b.addEventListener('contextmenu', e => { e.preventDefault(); stop(); if (!held) { held = true; this.labelSettings(); } });
+    b.addEventListener('click', e => { if (held) { held = false; e.preventDefault(); return; } this.setLabels(!Settings.v.labels); });
+  },
+  setLabels(on) { Settings.set('labels', !!on); this.updateLabels(); const c = $('#sLabels'); if (c) c.checked = !!on; },
+  setLabelMode(m) { if (Settings.v.labelMode === m) return; Settings.set('labelMode', m); this.renderAll(); },
+  labelSettings() {
+    const v = Settings.v, body = h('div', { class: 'lbl-opts' });
+    const on = h('input', { type: 'checkbox' }); on.checked = !!v.labels;
+    on.onchange = () => this.setLabels(on.checked);
+    const radio = (val, txt, ex) => { const r = h('input', { type: 'radio', name: 'lblMode', value: val }); r.checked = (v.labelMode || 'num') === val; r.onchange = () => { if (r.checked) this.setLabelMode(val); };
+      return h('label', { class: 'check' }, r, ' ' + txt, h('span', { class: 'fl s2 lbl-prev' }, ex)); };
+    body.append(h('label', { class: 'check' }, on, ' Show labels on the map'),
+      h('div', { class: 'fld' }, h('span', {}, 'Label text'), radio('num', 'Number only', '12'), radio('name', 'Name and number', '12 Reception')),
+      h('p', { class: 'hint' }, 'Without a name: "Building 12", "Tech 3", "Path P03". Buildings and areas are labelled from zoom 18, paths from zoom 19. The same text is used in the map image export.'));
+    UI.modal({ title: 'Labels', body, buttons: [{ label: 'Done', cls: 'primary' }] });
   },
   updateMask(f) {
     const b = f || this.boundary(); if (!b) return;
@@ -2464,6 +2497,15 @@ const Feat = {
     if (base) { for (const s of 'bcdefghijklmnopqrstuvwxyz') { const c = base.replace(/[a-z]$/, '') + s; if (!this.codeTaken(c)) return c; } }
     let m = 0; for (const f of this.list('road')) { const x = /^[PY](\d+)/i.exec(f.code || ''); if (x) m = Math.max(m, +x[1]); }
     return 'P' + pad(m + 1);
+  },
+  /** text of the map label: "num" = number only (12, P03); "name" = name and number
+      (12 Reception; without a name: Building 12, Tech 3, Path P03) */
+  labelText(f) {
+    const no = f.kind === 'road' ? (f.code || '?') : (f.num != null ? String(f.num) : '?');
+    if (Settings.v.labelMode !== 'name') return no;
+    const nm = (f.name || '').trim();
+    if (nm && nm !== no) return no + ' ' + nm;
+    return ({ building: 'Building', tech: 'Tech', room: 'Room', area: 'Area', road: 'Path' }[f.kind] || '') + ' ' + no;
   },
   title(f) {
     if (f.kind === 'road') return 'Path ' + (f.code || '?');
@@ -6553,7 +6595,7 @@ const MapExport = {
             this.stroke(ctx, pts, false, { color: '#111', weight: 9, opacity: 0.6 }, k);
             this.stroke(ctx, pts, false, { color: SC[s], weight: 5, opacity: 1, dashArray: s === 1 ? '10 6' : null }, k);
             const R = { pts, bb: bbOf(pts) }; roads.push(R);
-            if (inView(R.bb)) labels.push({ anchor: P(lineMid(f.ll)), text: String(f.code || '?'), cls: 'road', s, road: R });
+            if (inView(R.bb)) labels.push({ anchor: P(lineMid(f.ll)), text: Feat.labelText(f), cls: 'road', s, road: R });
           } else if (kind === 'boundary') {
             this.stroke(ctx, pts, true, { color: '#000', weight: 7, opacity: 0.55 }, k);
             this.stroke(ctx, pts, true, { color: '#ff2bd6', weight: 3.5, opacity: 1, dashArray: '12 8' }, k);
@@ -6565,7 +6607,7 @@ const MapExport = {
             this.stroke(ctx, pts, true, st, k);
             let a2 = 0; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a2 += (pts[j][0] + pts[i][0]) * (pts[j][1] - pts[i][1]);
             const Q = { pts, bb: bbOf(pts), area: Math.abs(a2 / 2), hard: kind !== 'area', kind }; polys.push(Q);
-            if (inView(Q.bb)) labels.push({ anchor: P(labelPoint(f.ll)), text: String(f.num != null ? f.num : '?'), cls: kind, s: f.status | 0, poly: Q });
+            if (inView(Q.bb)) labels.push({ anchor: P(labelPoint(f.ll)), text: Feat.labelText(f), cls: kind, s: f.status | 0, poly: Q });
           }
         }
       }
@@ -7842,6 +7884,7 @@ const LayerPanel = {
     if (ovl && ovl.children.length) ovl.parentNode.insertBefore(h('div', { class: 'lp-x lp-title' }, 'Orthophotos & PDF plans'), ovl);
     // bottom: borders, PDF opacity, add buttons
     const bottom = h('div', { class: 'lp-x lp-bottom' });
+    const pdf = Sheets.ctlBox(ctl); if (pdf) bottom.append(pdf);   // PDF plans first (they lie above the orthophotos)
     const orthos = [...Rasters.items.values()].filter(it => it.kind !== 'pdf' && it.layer && it.layer.src);
     if (orthos.length) {
       const box = h('div', { class: 'sheet-ctl' }, sep(), h('div', { class: 'sc-title' }, 'Orthophotos - borders'));
@@ -7855,7 +7898,6 @@ const LayerPanel = {
       }
       bottom.append(box);
     }
-    const pdf = Sheets.ctlBox(ctl); if (pdf) bottom.append(pdf);
     bottom.append(sep(), h('div', { class: 'lp-add' },
       h('button', { class: 'btn small', type: 'button', onclick: () => { ctl.collapse(); setTimeout(() => Rasters.open(), 0); } }, '+ Add orthophoto'),
       h('button', { class: 'btn small', type: 'button', onclick: () => { ctl.collapse(); setTimeout(() => Sheets.openManager(), 0); } }, '+ Add PDF plan')));
@@ -7933,7 +7975,7 @@ const MapUI = {
     map._appPanes = new Set(); const cp0 = map.createPane;
     map.createPane = function (name, container) { if (!container && this._rotatePane) { this._appPanes.add(name); container = this._rotatePane; } return cp0.call(this, name, container); };
     // PDF site plans: one pane each at 300+ (Sheets.paneFor); their adjust handles: sheetUi 660
-    const panes = { rasterPane: 240, krokiPane: 250, maskPane: 380, areaPane: 410, bldPane: 420, roadPane: 430, techPane: 434, roomPane: 437, bndPane: 440, drawPane: 455, labelPane: 610, gpsPane: 630, handlePane: 640, cpPane: 650, sheetUi: 660 };
+    const panes = { rasterPane: 230, krokiPane: 250, maskPane: 380, areaPane: 410, bldPane: 420, roadPane: 430, techPane: 434, roomPane: 437, bndPane: 440, drawPane: 455, labelPane: 610, gpsPane: 630, handlePane: 640, cpPane: 650, sheetUi: 660 };
     for (const [n, z] of Object.entries(panes)) { const p = map.createPane(n); p.style.zIndex = z; if (['krokiPane', 'maskPane', 'labelPane', 'drawPane', 'sheetUi'].includes(n)) p.style.pointerEvents = 'none'; }
     map.getPane('krokiPane').style.mixBlendMode = 'multiply';   // white paper of the layout plan lets the satellite show through
     Progress.makeControl().addTo(map);
@@ -7966,7 +8008,10 @@ const MapUI = {
     if (V.hotelPin) this.hotelPin.addTo(map);
     const named = {}; for (const [k, d] of Object.entries(BASES)) named[d.name] = this.bases[k];
     // Leaflet draws the base maps and the orthophoto / PDF overlays; LayerPanel adds the other sections
-    this.layersCtl = L.control.layers(named, {}, { position: 'topleft', collapsed: true }).addTo(map);
+    // overlays: PDF plans listed above orthophotos (as they are drawn on the map)
+    const isPdf = l => [...Sheets.items.values()].some(it => it.layer === l);
+    this.layersCtl = L.control.layers(named, {}, { position: 'topleft', collapsed: true, sortLayers: true,
+      sortFunction: (a, b, na, nb) => (isPdf(b) - isPdf(a)) || 0 }).addTo(map);
     LayerPanel.patch(this.layersCtl);
   },
   onOverlay(layer, on) {
@@ -8448,7 +8493,8 @@ const SettingsUI = {
           <label class="check"><input type="checkbox" value="road"> Paths</label>
           <label class="check"><input type="checkbox" value="tech"> Technical areas</label>
         </div></div>
-      <label class="check"><input type="checkbox" id="sLabels"> Show building / path numbers on the map (zoom 18+)</label>
+      <label class="check"><input type="checkbox" id="sLabels"> Show building / path labels on the map (zoom 18+)</label>
+      <label class="fld"><span>Label text</span><select id="sLabelMode"><option value="num">Number only</option><option value="name">Name and number</option></select></label>
       <label class="check"><input type="checkbox" id="sMask"> Darken outside the work area</label>
       <label class="check"><input type="checkbox" id="sPin"> Mark the given hotel coordinate</label>
       <h3>Progress weights</h3>
@@ -8516,6 +8562,7 @@ const SettingsUI = {
     $b('#sPfG').onchange = e => { const [g, o] = e.target.value.split('/').map(x => x.trim()); Settings.v.gcpPrefix = g || 'GCP'; Settings.v.otherPrefix = o || 'P'; Settings.save(); };
     $b('#sTheme').onchange = e => { Settings.set('theme', e.target.value); Theme.apply(); };
     $b('#sLabels').onchange = e => { Settings.set('labels', e.target.checked); Feat.updateLabels(); };
+    $b('#sLabelMode').value = v.labelMode === 'name' ? 'name' : 'num'; $b('#sLabelMode').onchange = e => Feat.setLabelMode(e.target.value);
     $b('#sMask').onchange = e => { const m = MapUI.map; e.target.checked ? Feat.mask.addTo(m) : m.removeLayer(Feat.mask); };
     $b('#sPin').onchange = e => { const m = MapUI.map; e.target.checked ? MapUI.hotelPin.addTo(m) : m.removeLayer(MapUI.hotelPin); };
     for (const [id, k] of [['#sWb', 'b'], ['#sWr', 'r'], ['#sWa', 'a'], ['#sWt', 't'], ['#sWm', 'm']]) $b(id).onchange = e => { const n = clamp(Math.round(+e.target.value || 0), 0, 100); e.target.value = n; v.weights[k] = n; Settings.save(); Progress.render(); };
@@ -8648,6 +8695,7 @@ function bindUI() {
   $('#btnImport').onclick = () => FeatImport.pick();
   $('#btnSettings').onclick = () => SettingsUI.open();
   $$('#filterSeg button').forEach(b => b.onclick = () => Feat.tapFilter(b.dataset.f));
+  Feat.initLabelBtn();
   document.addEventListener('keydown', e => {
     const back = $$('#modalRoot .modal-back').pop(), t = e.target, typing = t && (t.tagName === 'TEXTAREA' || t.isContentEditable || (t.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|file)$/.test(t.type)) || t.tagName === 'SELECT');
     if (e.key === 'Enter' && back) {
