@@ -1071,6 +1071,19 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; }
 .sh-cp.p i { border: 4px dashed #ff6f00; background: rgba(255,111,0,.2); }
 .sh-cp.p b { position: absolute; left: 36px; top: 6px; background: #ff6f00; color: #fff; padding: 0 6px; border-radius: 6px; font: 800 13px/20px system-ui; }
 /* layer menu: PDF opacity */
+.lp-group { margin: 2px 0 4px; }
+.lp-head { display: flex; align-items: center; gap: 6px; }
+.lp-head label { flex: 1; display: flex; align-items: center; }
+.lp-head b { font-size: 16px; }
+.lp-n { color: var(--muted); font-size: 13px; font-weight: 700; margin-left: 4px; }
+.lp-arrow { border: 2px solid var(--border); background: var(--surface); color: var(--fg, inherit); border-radius: 8px; width: 34px; height: 30px; font-size: 15px; line-height: 1; cursor: pointer; }
+.lp-kids { margin-left: 30px; border-left: 2px solid var(--line); padding-left: 8px; }
+.leaflet-control-layers .lp-kids label { display: flex; align-items: center; padding: 4px 0; font-size: 15px; }
+.lp-ic { display: inline-block; width: 18px; height: 18px; margin-right: 6px; }
+.lp-ic svg { width: 18px; height: 18px; vertical-align: top; }
+.lp-title { font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 6px 0 2px; }
+.lp-ortho .lp-sub { grid-column: 1 / -1; display: flex; align-items: center; padding: 2px 0; font-size: 14px; }
+.lp-add { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
 .sheet-ctl .sc-title { font-weight: 800; font-size: 14px; margin: 4px 0; }
 .sheet-ctl .sc-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .sheet-ctl .sc-name { grid-column: 1 / -1; font-weight: 700; font-size: 14px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1469,7 +1482,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
    ========================================================================= */
 
 /* == 1. Constants and helpers ============================================ */
-const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.9.2', schema: 1 };
+const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.9.3', schema: 1 };
 const HOTEL = { lat: 36.858694, lng: 31.014583, label: "36°51'31.3\"N 31°00'52.5\"E" };
 const GEO = JSON.parse(document.getElementById('geo-data').textContent);
 const KROKI_URL = 'data:image/jpeg;base64,' + document.getElementById('kroki-data').textContent.trim();
@@ -1751,7 +1764,7 @@ const TileStore = {
 /* == 4. Ayarlar ve tema =================================================== */
 const DEFAULTS = {
   theme: 'light', base: 'esri', weights: { b: 60, r: 40, a: 0, t: 0, m: 0 }, filter: [0, 1, 2],
-  labels: true, mask: true, hotelPin: false, autoCache: true, gpsOnStart: true, wake: true,
+  labels: true, mask: true, hotelPin: false, pointsHidden: false, autoCache: true, gpsOnStart: true, wake: true,
   layers: { building: true, area: true, tech: true, room: true, road: true, boundary: true, kroki: true },
   readoutCollapsed: false, minimapCollapsed: false, hudOpen: false, hudRows: 'br', hudKinds: ['building', 'road'], schema: APP.schema,
   planCtl: true,
@@ -3617,16 +3630,10 @@ const Sheets = {
     } catch (e) { busy(); throw e; }
     finally { PdfLib.close(doc); }
   },
-  /* ---- layer control: opacity sliders under the overlay list ---- */
-  patchControl(ctl) {
-    const up = ctl._update, ex = ctl.expand;
-    ctl._update = function () { const r = up.apply(this, arguments); Sheets.renderCtl(this); return r; };
-    ctl.expand = function () { const r = ex.apply(this, arguments); Sheets.renderCtl(this); return r; };
-  },
-  renderCtl(ctl = MapUI.layersCtl) {
-    const sec = ctl && ctl._section; if (!sec) return;
-    const old = sec.querySelector('.sheet-ctl'); if (old) old.remove();
-    if (!this.items.size) return;
+  /* ---- layer control: "PDF site plans - opacity" section (built by LayerPanel) ---- */
+  renderCtl(ctl = MapUI.layersCtl) { if (typeof LayerPanel !== 'undefined') LayerPanel.render(ctl); },
+  ctlBox(ctl) {
+    if (!this.items.size) return null;
     const box = h('div', { class: 'sheet-ctl' }, h('div', { class: 'leaflet-control-layers-separator' }), h('div', { class: 'sc-title' }, 'PDF site plans - opacity'));
     for (const [id, it] of this.items) {
       const val = h('b', {}, pctTxt(it.rec.opacity));
@@ -3636,7 +3643,7 @@ const Sheets = {
       box.append(h('div', { class: 'sc-row' }, h('span', { class: 'sc-name' }, it.rec.name), rg, val,
         h('button', { class: 'btn small', onclick: () => { ctl.collapse(); SheetEdit.open(id); } }, 'Adjust')));
     }
-    sec.append(box);
+    return box;
   },
 
   /* ---- manager dialog: list + add ---- */
@@ -4953,8 +4960,8 @@ const Points = {
   applyFilter(vis, silent) {
     vis = (Array.isArray(vis) ? vis : TYPE_ORDER).filter(t => TYPES[t]);
     if (!vis.length) vis = TYPE_ORDER.slice();
-    const map = MapUI.map, all = vis.length === TYPE_ORDER.length;
-    for (const [t, g] of Object.entries(this.groups)) { const show = vis.includes(t); if (show && !map.hasLayer(g)) g.addTo(map); if (!show && map.hasLayer(g)) g.remove(); }
+    const map = MapUI.map, all = vis.length === TYPE_ORDER.length, off = !!Settings.v.pointsHidden;
+    for (const [t, g] of Object.entries(this.groups)) { const show = !off && vis.includes(t); if (show && !map.hasLayer(g)) g.addTo(map); if (!show && map.hasLayer(g)) g.remove(); }
     Points.syncCtl && Points.syncCtl();
     Settings.v.visibleTypes = vis;
     if (!silent) Settings.save();
@@ -4969,7 +4976,7 @@ const Points = {
     this.applyFilter(TYPE_ORDER.filter(t => vis.has(t)));
   },
   /** Make sure a type is visible (e.g. right after adding a point of a hidden type). */
-  ensureVisible(type) { const vis = Settings.v.visibleTypes || TYPE_ORDER; if (!vis.includes(type)) this.applyFilter(TYPE_ORDER.filter(t => vis.includes(t) || t === type)); },
+  ensureVisible(type) { const vis = Settings.v.visibleTypes || TYPE_ORDER; if (Settings.v.pointsHidden) { Settings.v.pointsHidden = false; this.applyFilter(vis.includes(type) ? vis : vis.concat([type])); return; } if (!vis.includes(type)) this.applyFilter(TYPE_ORDER.filter(t => vis.includes(t) || t === type)); },
   fitAll() {
     const pts = this.visible();
     if (!pts.length) return UI.toast('No points to show yet. Use the + button to add one.');
@@ -6917,7 +6924,11 @@ const RasterSource = {
       .sort((a, b) => a.scale - b.scale);
     let stretch = null;
     if (bits > 8) stretch = await this.computeStretch(levels[levels.length - 1]);
-    for (const L0 of levels) L0.read = (x0, y0, x1, y1) => this.readTiff(L0.img, x0, y0, x1, y1, nodata, bits, stretch, rec.blackTransparent);
+    const masks = imgs.filter(im => isMask(im));
+    for (const L0 of levels) {
+      const mk = masks.find(m => m.getWidth() === L0.w && m.getHeight() === L0.h) || null;   // GDAL internal mask of this level
+      L0.read = (x0, y0, x1, y1) => this.readTiff(L0.img, x0, y0, x1, y1, nodata, bits, stretch, rec, mk);
+    }
     return { w: W, h: H, gt: rec.gt || GT.fromTiff(base), epsg, levels, info: { bands: base.getSamplesPerPixel(), bits, nodata, overviews: levels.length - 1, tiled: !!base.getFileDirectory().getValue('TileWidth') } };
   },
   /** 2-98 % per-band stretch for 16-bit / float data (from the smallest overview). */
@@ -6928,7 +6939,21 @@ const RasterSource = {
       return a.length ? [a[Math.floor(a.length * 0.02)], a[Math.floor(a.length * 0.98)] || 1] : [0, 1];
     });
   },
-  async readTiff(img, x0, y0, x1, y1, nodata, bits, stretch, blackTransparent) {
+  /** border filters of an orthophoto record (hideBlack: older records stored "blackTransparent") */
+  edges(rec) { return { white: !!(rec && rec.hideWhite), black: !!(rec && (rec.hideBlack != null ? rec.hideBlack : rec.blackTransparent)) }; },
+  /** alpha 0 for near-white (all channels >= 247) / near-black (all channels <= 8) pixels, if enabled */
+  applyEdges(out, rec) {
+    const e = this.edges(rec); if (!e.white && !e.black) return;
+    for (let o = 0; o < out.length; o += 4) {
+      const r = out[o], g = out[o + 1], b = out[o + 2];
+      if ((e.white && r >= 247 && g >= 247 && b >= 247) || (e.black && r <= 8 && g <= 8 && b <= 8)) out[o + 3] = 0;
+    }
+  },
+  async applyMask(out, mask, x0, y0, x1, y1) {
+    if (!mask) return;
+    try { const m = await mask.readRasters({ window: [x0, y0, x1, y1], interleave: true }); for (let i = 0; i < m.length; i++) if (!m[i]) out[i * 4 + 3] = 0; } catch (e) { }
+  },
+  async readTiff(img, x0, y0, x1, y1, nodata, bits, stretch, rec, mask) {
     const w = x1 - x0, h = y1 - y0, out = new Uint8ClampedArray(w * h * 4);
     let rgba;
     if (bits <= 8) {
@@ -6939,9 +6964,9 @@ const RasterSource = {
         out[o] = r; out[o + 1] = g; out[o + 2] = b;
         let a = spp === 4 ? d[j + 3] : 255;
         if (nodata != null && r === nodata && g === nodata && b === nodata) a = 0;
-        if (blackTransparent && r + g + b <= 6) a = 0;
         out[o + 3] = a;
       }
+      await this.applyMask(out, mask, x0, y0, x1, y1); this.applyEdges(out, rec);
       return { data: out, w, h };
     }
     rgba = await img.readRasters({ window: [x0, y0, x1, y1], interleave: false });
@@ -6955,6 +6980,7 @@ const RasterSource = {
       }
       out[o + 3] = nd ? 0 : 255;
     }
+    await this.applyMask(out, mask, x0, y0, x1, y1); this.applyEdges(out, rec);
     return { data: out, w, h };
   },
   /** PNG/JPG/WebP: decoded once into an RGBA pyramid (max 16.7 MP). */
@@ -6968,11 +6994,11 @@ const RasterSource = {
       const c = document.createElement('canvas'); c.width = cw; c.height = ch;
       const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bmp, 0, 0, cw, ch);
       const data = ctx.getImageData(0, 0, cw, ch).data; c.width = c.height = 0;
-      if (rec.blackTransparent) for (let o = 0; o < data.length; o += 4) if (data[o] + data[o + 1] + data[o + 2] <= 6) data[o + 3] = 0;
       const lw = cw, lh = ch;
       levels.push({ w: lw, h: lh, scale, read: async (x0, y0, x1, y1) => {
         const w = x1 - x0, h = y1 - y0, out = new Uint8ClampedArray(w * h * 4);
         for (let r = 0; r < h; r++) out.set(data.subarray(((y0 + r) * lw + x0) * 4, ((y0 + r) * lw + x1) * 4), r * w * 4);
+        RasterSource.applyEdges(out, rec);
         return { data: out, w, h };
       } });
       if (Math.max(cw, ch) <= 512) break;
@@ -7068,7 +7094,15 @@ const Rasters = {
     this.items.set(rec.id, { rec, layer, bounds });
     MapUI.layersCtl.addOverlay(layer, '▧ ' + esc(rec.name));
     if (rec.visible !== false) layer.addTo(MapUI.map);
+    LayerPanel.render();
     return { layer, bounds };
+  },
+  flag(rec, key) { const e = RasterSource.edges(rec); return key === 'hideWhite' ? e.white : e.black; },
+  /** "Hide white / black border" boxes: saved in the record, the layer is redrawn */
+  setBorder(it, key, on) {
+    it.rec[key] = !!on; if (key === 'hideBlack') delete it.rec.blackTransparent;
+    DB.put('overlays', it.rec).catch(e => UI.toast(errMsg(e), { type: 'error' }));
+    if (it.layer && it.layer.redraw) it.layer.redraw();
   },
   /** After the layer control is rebuilt (new base maps), re-add the overlays. */
   reattach() { for (const it of this.items.values()) MapUI.layersCtl.addOverlay(it.layer, it.kind === 'pdf' ? Sheets.label(it.rec) : '▧ ' + esc(it.rec.name)); },
@@ -7080,7 +7114,7 @@ const Rasters = {
     const it = this.items.get(id); if (!it) return;
     if (it.kind === 'pdf') return Sheets.remove(id);
     MapUI.layersCtl.removeLayer(it.layer); it.layer.remove(); this.items.delete(id);
-    await DB.del('overlays', id);
+    await DB.del('overlays', id); LayerPanel.render();
   },
   async clearAll() { for (const it of [...this.items.values()]) { if (it.kind === 'pdf') { Sheets.dispose(it); continue; } MapUI.layersCtl.removeLayer(it.layer); it.layer.remove(); } this.items.clear(); },
 
@@ -7118,7 +7152,9 @@ const Rasters = {
         <div class="grid2"><label class="fld"><span>Upper-left 1st</span><input type="text" id="rsULx" class="mono"></label><label class="fld"><span>Upper-left 2nd</span><input type="text" id="rsULy" class="mono"></label></div>
         <div class="grid2"><label class="fld"><span>Lower-right 1st</span><input type="text" id="rsLRx" class="mono"></label><label class="fld"><span>Lower-right 2nd</span><input type="text" id="rsLRy" class="mono"></label></div>
       </div>
-      <label class="check"><input type="checkbox" id="rsBlack" checked> Black border = transparent (nodata and alpha are always respected)</label>
+      <label class="check"><input type="checkbox" id="rsWhite"> Hide white border (near-white pixels transparent)</label>
+      <label class="check"><input type="checkbox" id="rsBlack" checked> Hide black border (near-black pixels transparent)</label>
+      <p class="hint">Alpha band, NoData and the GDAL internal mask are always respected. Both boxes can be changed later in the layer list (top left).</p>
       <small class="err" id="rsErr"></small>
       <div class="note-box">Placement is exact for the chosen CRS (reprojected tile by tile). Large files: use a <b>Cloud-Optimized GeoTIFF</b> (tiled + overviews) so every zoom level is fast:
       <span class="mono">gdal_translate -of COG -co COMPRESS=JPEG -co QUALITY=85 ortho.tif ortho_cog.tif</span>.
@@ -7155,7 +7191,7 @@ const Rasters = {
       const busy = UI.toast('Adding raster...', { timeout: 120000 });
       try {
         const rec = { id: uid(), name: $('#rsName', form).value.trim() || f.name, fileName: f.name, blob: f, mime: f.type, crsId: crs.id, opacity: 1, visible: true,
-          blackTransparent: $('#rsBlack', form).checked, created: new Date().toISOString(), gt: null };
+          hideWhite: $('#rsWhite', form).checked, hideBlack: $('#rsBlack', form).checked, created: new Date().toISOString(), gt: null };
         const m = mode();
         if (m === 'wld') { const wf = $('#rsWld', form).files[0]; if (!wf) throw new Error('Choose the world file.'); rec.gt = GT.fromWorldFile(await wf.text()); }
         else if (m === 'corners') {
@@ -7655,7 +7691,8 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
 
 /* ---- glue: point layers in the Progress Track layer control, long-press pin ---- */
 Object.assign(Points, {
-  addToLayerCtl() {
+  addToLayerCtl() { for (const t of TYPE_ORDER) this.groups[t]._ptType = t; if (typeof LayerPanel !== 'undefined') LayerPanel.render(); },
+  _oldAddToLayerCtl() {
     for (const t of TYPE_ORDER) { const g = this.groups[t]; g._ptType = t; MapUI.layersCtl.addOverlay(g, `<span style="display:inline-block;width:16px;vertical-align:-3px">${SYM[t](TYPES[t].badge)}</span> Points: ${esc(TYPES[t].label)}`); }
   },
   onLayerToggle(t, on) {
@@ -7722,10 +7759,96 @@ Sheets.readme = function () {
   return L0.join('\r\n');
 };
 
+/* Layer button (top left): the list, from top to bottom
+     Polygons  (master switch + buildings / technical areas / rooms / areas / paths)
+     Points    (master switch + ▸ point classes)
+     Base map  (radio, drawn by Leaflet)
+     Orthophotos & PDF plans (check boxes, drawn by Leaflet)
+     Orthophotos - borders (hide white / black border)
+     PDF site plans - opacity (slider + Adjust)
+     + Add orthophoto · + Add PDF plan
+   Leaflet redraws its own lists; after every redraw and every expand our sections are rebuilt. */
+const LayerPanel = {
+  open: { poly: false, pts: false },
+  POLY: [['building', 'Buildings'], ['tech', 'Technical areas'], ['room', 'Rooms'], ['area', 'Areas (pools, pitches, beach…)'], ['road', 'Paths / walkways']],
+  patch(ctl) {
+    const up = ctl._update, ex = ctl.expand;
+    ctl._update = function () { const r = up.apply(this, arguments); LayerPanel.render(this); return r; };
+    ctl.expand = function () { const r = ex.apply(this, arguments); LayerPanel.render(this); return r; };
+  },
+  polyOn(k) { return Settings.v.layers[k] !== false; },
+  setPoly(k, on) {
+    const g = Feat.groups[k], m = MapUI.map; if (!g) return;
+    if (on && !m.hasLayer(g)) g.addTo(m); if (!on && m.hasLayer(g)) m.removeLayer(g);
+    Settings.v.layers[k] = on;
+  },
+  ptOn(t) { return !Settings.v.pointsHidden && (Settings.v.visibleTypes || TYPE_ORDER).includes(t); },
+  setPoints(on) { Settings.v.pointsHidden = !on; Points.applyFilter(Settings.v.visibleTypes || TYPE_ORDER); },
+  setPt(t, on) {
+    let vis = new Set(Settings.v.visibleTypes || TYPE_ORDER);
+    if (on) { if (Settings.v.pointsHidden) { vis = new Set([t]); Settings.v.pointsHidden = false; } else vis.add(t); }
+    else { vis.delete(t); if (!vis.size) { Settings.v.pointsHidden = true; vis = new Set([t]); } }
+    Points.applyFilter(TYPE_ORDER.filter(x => vis.has(x)));
+  },
+  /** one collapsible group: master box (on / off / mixed), ▸ arrow, child boxes */
+  group(key, title, items, isOn, setOne, setAll) {
+    const states = items.map(([k]) => isOn(k)), n = states.filter(Boolean).length;
+    const master = h('input', { type: 'checkbox' }); master.checked = n > 0; master.indeterminate = n > 0 && n < items.length;
+    master.addEventListener('change', () => { setAll(master.checked); this.after(); });
+    const open = this.open[key];
+    const arrow = h('button', { class: 'lp-arrow', type: 'button', 'aria-expanded': String(open), title: open ? 'Hide classes' : 'Show classes',
+      onclick: e => { e.preventDefault(); e.stopPropagation(); this.open[key] = !this.open[key]; this.render(); } }, open ? '▾' : '▸');
+    const head = h('div', { class: 'lp-head' }, h('label', {}, master, h('b', {}, title), h('span', { class: 'lp-n' }, ` ${n}/${items.length}`)), arrow);
+    const kids = h('div', { class: 'lp-kids', hidden: !open || null });
+    for (const [k, label, icon] of items) {
+      const cb = h('input', { type: 'checkbox' }); cb.checked = isOn(k);
+      cb.addEventListener('change', () => { setOne(k, cb.checked); this.after(); });
+      kids.append(h('label', {}, cb, icon ? h('span', { class: 'lp-ic', html: icon }) : null, h('span', {}, label)));
+    }
+    return h('div', { class: 'lp-group' }, head, kids);
+  },
+  after() { Settings.save(); Feat.applyFilter(true); this.render(); },
+  render(ctl = MapUI.layersCtl) {
+    const sec = ctl && ctl._section; if (!sec) return;
+    sec.querySelectorAll('.lp-x').forEach(e => e.remove());
+    const sep = () => h('div', { class: 'leaflet-control-layers-separator' });
+    // top: polygons + points
+    const polys = this.group('poly', 'Polygons', this.POLY, k => this.polyOn(k), (k, on) => this.setPoly(k, on), on => this.POLY.forEach(([k]) => this.setPoly(k, on)));
+    const ptItems = TYPE_ORDER.map(t => [t, TYPES[t].label, SYM[t](TYPES[t].badge)]);
+    const pts = this.group('pts', 'Points', ptItems, t => this.ptOn(t), (t, on) => this.setPt(t, on), on => this.setPoints(on));
+    sec.insertBefore(h('div', { class: 'lp-x lp-top' }, polys, pts, sep(), h('div', { class: 'lp-title' }, 'Base map')), sec.firstChild);
+    // title over the orthophoto / PDF boxes drawn by Leaflet
+    const ovl = ctl._overlaysList;
+    if (ovl && ovl.children.length) ovl.parentNode.insertBefore(h('div', { class: 'lp-x lp-title' }, 'Orthophotos & PDF plans'), ovl);
+    // bottom: borders, PDF opacity, add buttons
+    const bottom = h('div', { class: 'lp-x lp-bottom' });
+    const orthos = [...Rasters.items.values()].filter(it => it.kind !== 'pdf' && it.layer && it.layer.src);
+    if (orthos.length) {
+      const box = h('div', { class: 'sheet-ctl' }, sep(), h('div', { class: 'sc-title' }, 'Orthophotos - borders'));
+      for (const it of orthos) {
+        const r = it.rec, mk = (key, label) => {
+          const cb = h('input', { type: 'checkbox' }); cb.checked = Rasters.flag(r, key);
+          cb.addEventListener('change', () => Rasters.setBorder(it, key, cb.checked));
+          return h('label', { class: 'lp-sub' }, cb, h('span', {}, label));
+        };
+        box.append(h('div', { class: 'sc-row lp-ortho' }, h('span', { class: 'sc-name' }, '▧ ' + r.name), mk('hideWhite', 'Hide white border'), mk('hideBlack', 'Hide black border')));
+      }
+      bottom.append(box);
+    }
+    const pdf = Sheets.ctlBox(ctl); if (pdf) bottom.append(pdf);
+    bottom.append(sep(), h('div', { class: 'lp-add' },
+      h('button', { class: 'btn small', type: 'button', onclick: () => { ctl.collapse(); setTimeout(() => Rasters.open(), 0); } }, '+ Add orthophoto'),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { ctl.collapse(); setTimeout(() => Sheets.openManager(), 0); } }, '+ Add PDF plan')));
+    sec.append(bottom);
+    L.DomEvent.disableClickPropagation(sec); L.DomEvent.disableScrollPropagation(sec);
+  }
+};
+
 const BASES = {
-  esri: { name: 'Esri uydu (World Imagery)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false', maxNative: 19, attr: ESRI_ATTR, avgKB: 24 },
+  esri: { name: 'Esri World Imagery', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false', maxNative: 19, attr: ESRI_ATTR, avgKB: 24 },
+  clarity: { name: 'Esri Clarity', url: 'https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', maxNative: 19, attr: ESRI_ATTR, avgKB: 26 },
   osm: { name: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxNative: 19, attr: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', avgKB: 16, cap: 600 },
-  none: { name: 'Blank background', blank: true }
+  none: { name: 'None', blank: true }
 };
 const TileLoader = {
   url(def, z, x, y) { return L.Util.template(def.url, { z, x, y }); },
@@ -7822,11 +7945,9 @@ const MapUI = {
     if (V.mask) Feat.mask.addTo(map);
     if (V.hotelPin) this.hotelPin.addTo(map);
     const named = {}; for (const [k, d] of Object.entries(BASES)) named[d.name] = this.bases[k];
-    this.layersCtl = L.control.layers(named, {
-      'Buildings': Feat.groups.building, 'Technical areas': Feat.groups.tech, 'Rooms': Feat.groups.room, 'Areas (pools, pitches, beach…)': Feat.groups.area, 'Paths / walkways': Feat.groups.road,
-      'Work area boundary': Feat.groups.boundary, 'Outside mask': Feat.mask, 'Given coordinate': this.hotelPin
-    }, { position: 'topleft', collapsed: true }).addTo(map);
-    Sheets.patchControl(this.layersCtl); // PDF opacity sliders under the overlay list
+    // Leaflet draws the base maps and the orthophoto / PDF overlays; LayerPanel adds the other sections
+    this.layersCtl = L.control.layers(named, {}, { position: 'topleft', collapsed: true }).addTo(map);
+    LayerPanel.patch(this.layersCtl);
   },
   onOverlay(layer, on) {
     const V = Settings.v;
@@ -8066,6 +8187,7 @@ const Offline = {
       <p>Tiles for the selected area are stored on this device and used automatically without internet. Tiles you view are also cached automatically (if enabled in Settings).</p>
       <div class="fld-label">Base map</div>
       <label class="check"><input type="checkbox" data-src="esri" checked> ${esc(BASES.esri.name)}</label>
+      <label class="check"><input type="checkbox" data-src="clarity"> ${esc(BASES.clarity.name)}</label>
       <label class="check"><input type="checkbox" data-src="osm"> ${esc(BASES.osm.name)} <span class="hint">(max ${BASES.osm.cap} tiles)</span></label>
       <div class="fld-label" style="margin-top:6px">Area</div>
       <label class="check"><input type="radio" name="ofA" value="bnd" checked> Work area boundary + buffer</label>
