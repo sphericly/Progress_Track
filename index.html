@@ -687,9 +687,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   --accent: #e65100; --accent-fg: #ffffff; --accent-soft: #ffeedd; --accent-ink: #9a3500;
   --danger: #b71c1c; --warn: #9c5700; --info: #0d47a1;
   /* status colours – deliberately distinct from the orange accent */
-  --st0: #d32f2f; --st1: #fdd835; --st2: #2e7d32;
-  --st0-ink: #7f0d0d; --st1-ink: #4d3d00; --st2-ink: #0f3d12;
-  --st0-soft: #fde5e5; --st1-soft: #fff8cf; --st2-soft: #e1f1e2;
+  --st0: #d32f2f; --st1: #fdd835; --st2: #66bb6a; --st3: #1b5e20; --st4: #ffffff;
+  --st0-ink: #7f0d0d; --st1-ink: #4d3d00; --st2-ink: #1b4d1e; --st3-ink: #0a2e0c; --st4-ink: #333333;
+  --st0-soft: #fde5e5; --st1-soft: #fff8cf; --st2-soft: #e8f5e9; --st3-soft: #cfe5d0; --st4-soft: #f4f4f4;
   --shadow: 0 2px 10px rgba(0,0,0,.33);
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
@@ -760,7 +760,7 @@ button.badge { min-height: calc(40px * var(--k)); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--accent); color: var(--accent-fg); }
 .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(0,0,0,.65); flex: none; }
-.d0 { background: var(--st0); } .d1 { background: var(--st1); } .d2 { background: var(--st2); }
+.d0 { background: var(--st0); } .d1 { background: var(--st1); } .d2 { background: var(--st2); } .d3 { background: var(--st3); } .d4 { background: var(--st4); }
 .seg button.on .dot { border-color: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
 
 /* ---------- map overlay controls ---------- */
@@ -821,27 +821,38 @@ body.panel-open #minimapBox { display: none; }
 body.panel-open #modeBar { left: calc((100% - var(--pw)) / 2); max-width: calc(100% - var(--pw) - 20px); }
 
 /* progress card (top left, always visible) */
-.hud { width: 262px; background: var(--surface); color: var(--fg); border: 2px solid var(--border) !important; border-radius: 12px; box-shadow: var(--shadow);
+.hud { width: 300px; background: var(--surface); color: var(--fg); border: 2px solid var(--border) !important; border-radius: 12px; box-shadow: var(--shadow);
   font-size: 13px; overflow: hidden; user-select: none; }
-.hud-top { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; padding: 7px 8px 5px 10px; cursor: pointer; }
+.hud-top { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; align-items: center; padding: 7px 8px 5px 10px; cursor: pointer; }
 .hud-kpi b { display: block; font-size: 20px; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .hud-kpi small { display: block; font-size: 10.5px; font-weight: 850; text-transform: uppercase; color: var(--muted); letter-spacing: .02em; }
 .bar { height: 7px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--line); overflow: hidden; margin-top: 3px; }
 .bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
-.bar.done > i { background: var(--st2); }
+.bar.done > i { background: var(--st3); } .bar.scan > i { background: var(--st2); }
 .hud-arrow { width: 30px; height: 30px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); font-weight: 900; display: flex; align-items: center; justify-content: center; padding: 0; }
 .hud-rows { padding: 0 8px 7px 10px; display: flex; flex-direction: column; gap: 3px; }
-.hud-row { display: flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+.hud-row { display: flex; align-items: center; gap: 3px; font-weight: 700; white-space: nowrap; }
 .hud-row .lbl { width: 40px; color: var(--muted); font-size: 11.5px; font-weight: 850; text-transform: uppercase; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px 1px 3px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface);
   font-weight: 800; font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .chip .dot { width: 11px; height: 11px; border-width: 1.5px; }
+.hud-row .chip { padding: 1px 5px; gap: 3px; min-width: 0; }
+.hud-row .hint.pc { margin-left: 3px; }
 .chip.dim { opacity: .38; }
 .hud-more { border-top: 1px solid var(--line); padding: 7px 10px 9px; max-height: 46vh; overflow-y: auto; }
 .hud-more table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .hud-more th { text-align: left; font-size: 10.5px; text-transform: uppercase; color: var(--muted); font-weight: 850; padding: 2px 3px; }
 .hud-more td { padding: 3px 3px; border-top: 1px solid var(--line); }
 .hud-more td.n { text-align: right; }
+.hud-gear { font-size: 16px; } .hud-gear.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.hud-cfg { border-top: 1px solid var(--line); padding: 7px 10px 9px; cursor: default; }
+.hud-cfg-h { font-size: 10.5px; font-weight: 850; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.hud-cfg-t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.hud-cfg-t th { font-size: 10.5px; text-transform: uppercase; color: var(--muted); font-weight: 850; padding: 2px 3px; text-align: left; }
+.hud-cfg-t td { padding: 3px 3px; border-top: 1px solid var(--line); font-weight: 700; }
+.hud-cfg-t td.c { text-align: center; }
+.hud-cfg-t input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.hud-cfg-t input[type=number] { width: 54px; min-height: 0; height: 28px; padding: 2px 4px; font: inherit; border-radius: 6px; }
 .hud-note { margin-top: 6px; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
 .hud-show { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; flex-wrap: wrap; }
 .hud-show .chip { padding: 2px 8px; font-weight: 800; cursor: pointer; }
@@ -870,11 +881,11 @@ body.panel-open #modeBar { left: calc((100% - var(--pw)) / 2); max-width: calc(1
 .flabel { background: transparent; border: 0; }
 .fl { display: inline-block; transform: translate(-50%, -50%); padding: 0 5px; min-width: 22px; text-align: center; border-radius: 7px; font: 800 12.5px/18px system-ui, sans-serif;
   background: rgba(255,255,255,.94); color: #111; border: 2px solid #111; white-space: nowrap; box-shadow: 0 0 0 1px rgba(255,255,255,.7); }
-.fl.s0 { border-color: #b71c1c; } .fl.s1 { border-color: #b08f00; background: #fff9d6; } .fl.s2 { border-color: #1b5e20; background: #e8f5e9; }
+.fl.s0 { border-color: #b71c1c; } .fl.s1 { border-color: #b08f00; background: #fff9d6; } .fl.s2 { border-color: #43a047; background: #eef8ee; } .fl.s3 { border-color: #0a2e0c; background: #c8e6c9; } .fl.s4 { border-color: #5f5f5f; }
 .fl.area { border-style: dashed; }
 .fl.tech, .fl.room { border-width: 3px; color: #fff; }
 .fl.tech { background: #1565c0; } .fl.room { background: #7b1fa2; }
-.fl.tech.s1, .fl.room.s1 { border-color: #fdd835; } .fl.tech.s2, .fl.room.s2 { border-color: #43a047; } .fl.tech.s0, .fl.room.s0 { border-color: #e53935; }
+.fl.tech.s1, .fl.room.s1 { border-color: #fdd835; } .fl.tech.s2, .fl.room.s2 { border-color: #81c784; } .fl.tech.s3, .fl.room.s3 { border-color: #1b5e20; } .fl.tech.s4, .fl.room.s4 { border-color: #ffffff; } .fl.tech.s0, .fl.room.s0 { border-color: #e53935; }
 .fl.road { font-size: 11px; line-height: 15px; padding: 0 4px; border-radius: 5px; border-width: 1.5px; }
 .fl.sel { background: #00e5ff; border-color: #003c47; }
 .hd { background: transparent; border: 0; }
@@ -908,18 +919,20 @@ body.panel-open #modeBar { left: calc((100% - var(--pw)) / 2); max-width: calc(1
 .pn-head h2 small { display: block; font-size: 13px; color: var(--muted); font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
 .pn-body { flex: 1; overflow-y: auto; padding: 10px 12px calc(22px + var(--safe-b)); -webkit-overflow-scrolling: touch; }
 .kind { padding: 4px 9px; border-radius: 8px; font-weight: 850; font-size: 13px; color: #fff; background: #424242; border: 2px solid rgba(0,0,0,.25); }
-.kind.s0 { background: var(--st0); } .kind.s1 { background: var(--st1); color: #3a2e00; } .kind.s2 { background: var(--st2); }
+.kind.s0 { background: var(--st0); } .kind.s1 { background: var(--st1); color: #3a2e00; } .kind.s2 { background: var(--st2); color: #0f3d12; } .kind.s3 { background: var(--st3); } .kind.s4 { background: var(--st4); color: #222; border-color: #777; }
 .kind.k { background: var(--accent); color: var(--accent-fg); }
 .pn-sec { margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--line); }
 .pn-sec h3 { margin: 0 0 8px; font-size: 16px; }
 .pn-sec h3 small { color: var(--muted); font-weight: 650; }
-.stpick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.stpick button { min-height: calc(74px * var(--k)); border-radius: 14px; border: 3px solid var(--line); background: var(--surface); padding: 6px 4px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-weight: 850; font-size: calc(14.5px * var(--k)); line-height: 1.15; text-align: center; }
+.stpick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.stpick button { min-height: calc(74px * var(--k)); border-radius: 12px; border: 3px solid var(--line); background: var(--surface); padding: 6px 2px; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-weight: 850; font-size: calc(12.5px * var(--k)); line-height: 1.12; text-align: center; overflow-wrap: anywhere; }
 .stpick button .dot { width: 22px; height: 22px; border-width: 2.5px; }
 .stpick button.on.s0 { background: var(--st0-soft); border-color: var(--st0); color: var(--st0-ink); box-shadow: inset 0 0 0 2px var(--st0); }
 .stpick button.on.s1 { background: var(--st1-soft); border-color: #c9a400; color: var(--st1-ink); box-shadow: inset 0 0 0 2px #c9a400; }
 .stpick button.on.s2 { background: var(--st2-soft); border-color: var(--st2); color: var(--st2-ink); box-shadow: inset 0 0 0 2px var(--st2); }
+.stpick button.on.s3 { background: var(--st3-soft); border-color: var(--st3); color: var(--st3-ink); box-shadow: inset 0 0 0 2px var(--st3); }
+.stpick button.on.s4 { background: var(--st4-soft); border-color: #5f5f5f; color: var(--st4-ink); box-shadow: inset 0 0 0 2px #5f5f5f; }
 [data-theme="dark"] .stpick button.on { color: #111; }
 .fld { display: block; margin: 8px 0; }
 .fld > span, .fld-label { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 850; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
@@ -980,6 +993,18 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; }
 .kroki-ed .pt b { position: absolute; left: 32px; top: 2px; padding: 0 6px; border-radius: 6px; background: var(--accent); color: var(--accent-fg); font: 800 13px/20px system-ui; border: 1.5px solid #000; white-space: nowrap; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .viewer img { display: block; width: 100%; max-height: 62vh; object-fit: contain; background: #000; border-radius: 8px; }
+.tx-grp { margin: 6px 0 8px; } .tx-grp > b { display: block; font-size: 13px; margin-bottom: 2px; } .tx-grp .row { flex-wrap: wrap; gap: 2px 14px; } .tx-grp .dot { width: 12px; height: 12px; vertical-align: -1px; }
+.pd { position: fixed; inset: 0; z-index: 100000; background: #111; display: flex; flex-direction: column; color: #fff; }
+.pd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: calc(8px + var(--safe-t)) 10px 8px; background: #1e1e1e; border-bottom: 1px solid #333; }
+.pd-t { margin-right: auto; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.pd-sws, .pd-g { display: flex; gap: 6px; align-items: center; }
+.pd-sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #777; padding: 0; cursor: pointer; }
+.pd-sw.on { border: 3px solid #fff; box-shadow: 0 0 0 2px #e65100; }
+.pd .btn { color: #111; background: #f1f1f1; border-color: #888; } .pd .btn:disabled { opacity: .45; }
+.pd .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.pd .btn.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.pd-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; padding-bottom: calc(8px + var(--safe-b)); }
+.pd-cv { max-width: 100%; max-height: 100%; touch-action: none; cursor: crosshair; background: #000; box-shadow: 0 0 0 1px #444; }
 
 /* ---------- bildirimler ---------- */
 #toastRoot { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + var(--safe-b)); z-index: 4000; width: min(620px, calc(100% - 20px));
@@ -1014,13 +1039,13 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; }
   #minimapBox { width: 150px; bottom: calc(150px + var(--safe-b)); } #minimap { height: 110px; }
   #readout { min-width: 0; } .ro-v { font-size: 13px; }
   .tb { width: calc(58px * var(--k)); min-height: calc(54px * var(--k)); }
-  .hud { width: 228px; } .hud-kpi b { font-size: 18px; }
+  .hud { width: 270px; } .hud-kpi b { font-size: 18px; }
   .menu { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .brand { display: none; }
   .badge .long { display: none; } .badge .short { display: inline; }
-  .hud-row .pc { display: none; } .hud { width: 236px; }
+  .hud-row .pc { display: none; } .hud { width: 262px; } .hud-row .lbl { width: 34px; } .hud-row .chip { padding: 1px 4px; font-size: 12px; }
   .seg button { padding: calc(4px * var(--k)) calc(9px * var(--k)); }
   .badge { padding: 4px 7px; font-size: 13px; }
   .grid2.st { grid-template-columns: 1fr; }
@@ -1241,10 +1266,10 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; }
 .plan-ctl input[type=range] { width: 100%; accent-color: var(--accent); }
 .plan-ctl .pv { color: var(--muted); font-weight: 700; margin-left: auto; }
 /* fill pattern picker */
-.patpick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.patpick button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 3px; border: 2px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--fg); font: 700 12px system-ui, sans-serif; cursor: pointer; min-height: 62px; }
+.patpick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.patpick button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; min-width: 0; border: 2px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--fg); font: 700 12px system-ui, sans-serif; cursor: pointer; min-height: 62px; }
 .patpick button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.patpick svg { width: 44px; height: 30px; border: 1.5px solid #8e0d0d; border-radius: 4px; }
+.patpick svg { width: 100%; max-width: 44px; height: 30px; border: 1.5px solid #8e0d0d; border-radius: 4px; }
 #modalRoot .modal-foot .btn:focus-visible { outline: 3px solid var(--info, #1565c0); outline-offset: 2px; }
 </style>
 </head>
@@ -1259,7 +1284,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; }
       <span id="netBadge" class="badge off">Online</span>
     </div>
     <div class="seg" id="filterSeg" role="group" aria-label="Filter by status">
-      <button data-f="all" class="on" title="Show all statuses">All</button><button data-f="0" title="Red: Not surveyed / Not started"><i class="dot d0"></i><span class="long">Red</span></button><button data-f="1" title="Yellow: Surveyed / Partial"><i class="dot d1"></i><span class="long">Yellow</span></button><button data-f="2" title="Green: Scan complete / Done"><i class="dot d2"></i><span class="long">Green</span></button>
+      <button data-f="all" class="on" title="Show all statuses">All</button><button data-f="4" title="White: Building"><i class="dot d4"></i><span class="long">Building</span></button><button data-f="0" title="Red: Don't Scan"><i class="dot d0"></i><span class="long">Don't scan</span></button><button data-f="1" title="Yellow: To Be Scanned"><i class="dot d1"></i><span class="long">To scan</span></button><button data-f="2" title="Light green: Scan Completed"><i class="dot d2"></i><span class="long">Scanned</span></button><button data-f="3" title="Green: Modelled"><i class="dot d3"></i><span class="long">Modelled</span></button>
     </div>
     <button id="btnLabels" class="btn lbl-btn" type="button" title="Labels on / off (hold: label settings)" aria-label="Labels on / off. Hold for label settings." aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11l7 7-7 7H3Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg><span>Abc</span></button>
     <div class="spacer"></div>
@@ -1327,7 +1352,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 34px; }
   <div id="camMsg" hidden></div>
 </div>
 
-<svg id="patDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><pattern id="pat-cross-0" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#d32f2f" fill-opacity=".22"/><path d="M0 0L12 12M12 0L0 12M-3 9L3 15M9 -3L15 3M-3 3L3 -3M9 15L15 9" stroke="#8e0d0d" stroke-width="2"/></pattern><pattern id="pat-dots-0" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#d32f2f" fill-opacity=".22"/><circle cx="5" cy="5" r="2.6" fill="#8e0d0d"/></pattern><pattern id="pat-lines-0" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#d32f2f" fill-opacity=".22"/><path d="M0 5H10" stroke="#8e0d0d" stroke-width="2.6"/></pattern><pattern id="pat-cross-1" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#fdd835" fill-opacity=".22"/><path d="M0 0L12 12M12 0L0 12M-3 9L3 15M9 -3L15 3M-3 3L3 -3M9 15L15 9" stroke="#9a7b00" stroke-width="2"/></pattern><pattern id="pat-dots-1" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#fdd835" fill-opacity=".22"/><circle cx="5" cy="5" r="2.6" fill="#9a7b00"/></pattern><pattern id="pat-lines-1" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#fdd835" fill-opacity=".22"/><path d="M0 5H10" stroke="#9a7b00" stroke-width="2.6"/></pattern><pattern id="pat-cross-2" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#2e7d32" fill-opacity=".22"/><path d="M0 0L12 12M12 0L0 12M-3 9L3 15M9 -3L15 3M-3 3L3 -3M9 15L15 9" stroke="#124d16" stroke-width="2"/></pattern><pattern id="pat-dots-2" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#2e7d32" fill-opacity=".22"/><circle cx="5" cy="5" r="2.6" fill="#124d16"/></pattern><pattern id="pat-lines-2" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#2e7d32" fill-opacity=".22"/><path d="M0 5H10" stroke="#124d16" stroke-width="2.6"/></pattern></defs></svg>
+<svg id="patDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><pattern id="pat-cross-0" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#d32f2f" fill-opacity=".22"/><path d="M0 0L12 12M12 0L0 12M-3 9L3 15M9 -3L15 3M-3 3L3 -3M9 15L15 9" stroke="#8e0d0d" stroke-width="2"/></pattern><pattern id="pat-dots-0" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#d32f2f" fill-opacity=".22"/><circle cx="5" cy="5" r="2.6" fill="#8e0d0d"/></pattern><pattern id="pat-lines-0" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#d32f2f" fill-opacity=".22"/><path d="M0 5H10" stroke="#8e0d0d" stroke-width="2.6"/></pattern><pattern id="pat-diag-0" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#d32f2f" fill-opacity=".22"/><path d="M-2.5 2.5L2.5 -2.5M0 10L10 0M7.5 12.5L12.5 7.5" stroke="#8e0d0d" stroke-width="2.2"/></pattern><pattern id="pat-grid-0" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#d32f2f" fill-opacity=".22"/><path d="M0 6H12M6 0V12" stroke="#8e0d0d" stroke-width="1.8"/></pattern><pattern id="pat-cross-1" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#fdd835" fill-opacity=".22"/><path d="M0 0L12 12M12 0L0 12M-3 9L3 15M9 -3L15 3M-3 3L3 -3M9 15L15 9" stroke="#9a7b00" stroke-width="2"/></pattern><pattern id="pat-dots-1" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#fdd835" fill-opacity=".22"/><circle cx="5" cy="5" r="2.6" fill="#9a7b00"/></pattern><pattern id="pat-lines-1" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#fdd835" fill-opacity=".22"/><path d="M0 5H10" stroke="#9a7b00" stroke-width="2.6"/></pattern><pattern id="pat-diag-1" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#fdd835" fill-opacity=".22"/><path d="M-2.5 2.5L2.5 -2.5M0 10L10 0M7.5 12.5L12.5 7.5" stroke="#9a7b00" stroke-width="2.2"/></pattern><pattern id="pat-grid-1" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#fdd835" fill-opacity=".22"/><path d="M0 6H12M6 0V12" stroke="#9a7b00" stroke-width="1.8"/></pattern><pattern id="pat-cross-2" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#66bb6a" fill-opacity=".22"/><path d="M0 0L12 12M12 0L0 12M-3 9L3 15M9 -3L15 3M-3 3L3 -3M9 15L15 9" stroke="#2e7d32" stroke-width="2"/></pattern><pattern id="pat-dots-2" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#66bb6a" fill-opacity=".22"/><circle cx="5" cy="5" r="2.6" fill="#2e7d32"/></pattern><pattern id="pat-lines-2" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#66bb6a" fill-opacity=".22"/><path d="M0 5H10" stroke="#2e7d32" stroke-width="2.6"/></pattern><pattern id="pat-diag-2" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#66bb6a" fill-opacity=".22"/><path d="M-2.5 2.5L2.5 -2.5M0 10L10 0M7.5 12.5L12.5 7.5" stroke="#2e7d32" stroke-width="2.2"/></pattern><pattern id="pat-grid-2" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#66bb6a" fill-opacity=".22"/><path d="M0 6H12M6 0V12" stroke="#2e7d32" stroke-width="1.8"/></pattern><pattern id="pat-cross-3" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#1b5e20" fill-opacity=".22"/><path d="M0 0L12 12M12 0L0 12M-3 9L3 15M9 -3L15 3M-3 3L3 -3M9 15L15 9" stroke="#0a2e0c" stroke-width="2"/></pattern><pattern id="pat-dots-3" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#1b5e20" fill-opacity=".22"/><circle cx="5" cy="5" r="2.6" fill="#0a2e0c"/></pattern><pattern id="pat-lines-3" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#1b5e20" fill-opacity=".22"/><path d="M0 5H10" stroke="#0a2e0c" stroke-width="2.6"/></pattern><pattern id="pat-diag-3" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#1b5e20" fill-opacity=".22"/><path d="M-2.5 2.5L2.5 -2.5M0 10L10 0M7.5 12.5L12.5 7.5" stroke="#0a2e0c" stroke-width="2.2"/></pattern><pattern id="pat-grid-3" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#1b5e20" fill-opacity=".22"/><path d="M0 6H12M6 0V12" stroke="#0a2e0c" stroke-width="1.8"/></pattern><pattern id="pat-cross-4" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#ffffff" fill-opacity=".22"/><path d="M0 0L12 12M12 0L0 12M-3 9L3 15M9 -3L15 3M-3 3L3 -3M9 15L15 9" stroke="#5f5f5f" stroke-width="2"/></pattern><pattern id="pat-dots-4" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#ffffff" fill-opacity=".22"/><circle cx="5" cy="5" r="2.6" fill="#5f5f5f"/></pattern><pattern id="pat-lines-4" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#ffffff" fill-opacity=".22"/><path d="M0 5H10" stroke="#5f5f5f" stroke-width="2.6"/></pattern><pattern id="pat-diag-4" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="#ffffff" fill-opacity=".22"/><path d="M-2.5 2.5L2.5 -2.5M0 10L10 0M7.5 12.5L12.5 7.5" stroke="#5f5f5f" stroke-width="2.2"/></pattern><pattern id="pat-grid-4" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#ffffff" fill-opacity=".22"/><path d="M0 6H12M6 0V12" stroke="#5f5f5f" stroke-width="1.8"/></pattern></defs></svg>
 <div id="modalRoot"></div>
 <div id="toastRoot" aria-live="polite"></div>
 <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
@@ -1493,7 +1518,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
    ========================================================================= */
 
 /* == 1. Constants and helpers ============================================ */
-const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.9.5', schema: 1 };
+const APP = { id: 'progress-track', legacyIds: ['masmavi-kesif'], name: 'Progress Track', version: '1.9.9', schema: 1 };
 const HOTEL = { lat: 36.858694, lng: 31.014583, label: "36°51'31.3\"N 31°00'52.5\"E" };
 const GEO = JSON.parse(document.getElementById('geo-data').textContent);
 const KROKI_URL = 'data:image/jpeg;base64,' + document.getElementById('kroki-data').textContent.trim();
@@ -1501,15 +1526,19 @@ const KROKI_URL = 'data:image/jpeg;base64,' + document.getElementById('kroki-dat
 const GEO_VER = GEO.ver || 1;   // 3: buildings + paths only (open / social area polygons removed), revised boundary
 const PLAN_VER = 2;               // layout-plan image / pixel space (unchanged since v2: alignments made on v2 stay valid)
 
-const ST = {
-  building: ['Not surveyed', 'Surveyed', 'Scan complete'],
-  area: ['Not surveyed', 'Surveyed', 'Scan complete'],
-  tech: ['Not surveyed', 'Surveyed', 'Scan complete'],
-  room: ['Not surveyed', 'Surveyed', 'Scan complete'],
-  road: ['Not started', 'Partial', 'Done']
-};
-const SC = ['#d32f2f', '#fdd835', '#2e7d32'];          // status fill
-const SCD = ['#8e0d0d', '#9a7b00', '#124d16'];         // status stroke (dark)
+/* Status classes. The codes keep the colours of the earlier 3-class version (0 red, 1 yellow, 2 green), so data
+   and ZIP exports made before map by colour: red -> Don't Scan, yellow -> To Be Scanned, green -> Scan Completed.
+   3 Modelled and 4 Building (white, the default of new features) were added. Shown in the order ST_ORDER. */
+const ST_LABELS = ["Don't Scan", 'To Be Scanned', 'Scan Completed', 'Modelled', 'Building'];
+const ST = { building: ST_LABELS, area: ST_LABELS, tech: ST_LABELS, room: ST_LABELS, road: ST_LABELS };
+const ST_ORDER = [4, 0, 1, 2, 3];
+const ST_ALL = [0, 1, 2, 3, 4];
+const ST_NEW = 4;   // status of newly drawn features
+/** old (3-class) labels -> code, for importing files that carry only a status label */
+const ST_ALIAS = { 'not surveyed': 0, 'not started': 0, 'surveyed': 1, 'partial': 1, 'scan complete': 2, 'done': 2, 'scanned': 2, 'to scan': 1, "don't scan": 0, 'dont scan': 0 };
+const SC = ['#d32f2f', '#fdd835', '#66bb6a', '#1b5e20', '#ffffff'];          // status fill
+const SCD = ['#8e0d0d', '#9a7b00', '#2e7d32', '#0a2e0c', '#5f5f5f'];         // status stroke (dark)
+const SFO = [0.5, 0.5, 0.4, 0.78, 0.6];   // building fill opacity per status: Scan Completed light, Modelled more opaque
 const KIND_LABEL = { building: 'Building', area: 'Area', tech: 'Technical area', room: 'Room', road: 'Path', boundary: 'Boundary' };
 /* Polygon classes with a progress status. Technical areas and rooms lie inside buildings: own panes above
    the buildings, fill = class colour, outline = status colour (thick). Their numbers are separate (T01, R01). */
@@ -1527,9 +1556,10 @@ const GROUPS = ['Main Building', 'Village 3000', 'Village 7000', 'Village 4000',
   'Social & Entertainment', 'Other buildings', 'Staff rooms', 'Service / small structure'];
 const SEL_COLOR = '#00e5ff';
 /** Manual fill patterns of buildings (default: solid). SVG patterns in #patDefs, one per status colour. */
-const PATTERNS = { solid: 'Solid', cross: 'Cross-hatched', dots: 'Dotted', lines: 'Horizontal lines' };
+const PATTERNS = { solid: 'Solid', cross: 'Cross-hatched', dots: 'Dotted', lines: 'Horizontal lines', diag: 'Diagonal lines', grid: 'Grid' };
+const PATTERN_SHORT = { solid: 'Type 1', cross: 'Type 2', dots: 'Type 3', lines: 'Type 4', diag: 'Type 5', grid: 'Type 6' };
 function patternSwatch(k, s = 0) {
-  const fill = k === 'solid' ? `fill="${SC[s]}" fill-opacity=".55"` : `fill="url(#pat-${k}-${s})"`;
+  const fill = k === 'solid' ? `fill="${SC[s]}" fill-opacity="${SFO[s] != null ? SFO[s] : .55}"` : `fill="url(#pat-${k}-${s})"`;
   return `<svg viewBox="0 0 44 30" aria-hidden="true"><rect x="0" y="0" width="44" height="30" ${fill}/></svg>`;
 }
 /* English names for the seed geometry (also migrates data saved by the earlier Turkish version) */
@@ -1774,16 +1804,16 @@ const TileStore = {
 
 /* == 4. Ayarlar ve tema =================================================== */
 const DEFAULTS = {
-  theme: 'light', base: 'esri', weights: { b: 60, r: 40, a: 0, t: 0, m: 0 }, filter: [0, 1, 2],
+  theme: 'light', base: 'esri', weights: { b: 60, r: 40, a: 0, t: 0, m: 0 }, filter: [0, 1, 2, 3, 4], st5: true, ph2000: true,
   labels: true, labelMode: 'num', mask: true, hotelPin: false, pointsHidden: false, autoCache: true, gpsOnStart: true, wake: true,
   layers: { building: true, area: true, tech: true, room: true, road: true, boundary: true, kroki: true },
-  readoutCollapsed: false, minimapCollapsed: false, hudOpen: false, hudRows: 'br', hudKinds: ['building', 'road'], schema: APP.schema,
+  readoutCollapsed: false, minimapCollapsed: false, hudOpen: false, hudRows: 'br', hudKinds: ['building', 'road'], hudShow: [], schema: APP.schema,
   planCtl: true,
   /* points / export (Field Recon Sketch settings) */
   projectName: 'Masmavi_Progress', crsId: 'EPSG:4326', geoFormat: 'dd', accThreshold: 20, avgSeconds: 20,
   tgcpPrefix: 'tGCP', mhPrefix: 'MH', gcpPrefix: 'GCP', otherPrefix: 'P', lastType: 'tgcp',
   colorTgcp: 'red', colorManhole: 'blue', colorGcp: 'green', colorOther: 'blue', allowDrag: true,
-  photoMaxEdge: 4000, photoQuality: 0.92, exifSource: 'point', declination: 0, visibleTypes: ['tgcp', 'manhole', 'gcp', 'other']
+  photoMaxEdge: 2000, photoQuality: 0.9, exifSource: 'point', declination: 0, visibleTypes: ['tgcp', 'manhole', 'gcp', 'other']
 };
 const Settings = {
   v: clone(DEFAULTS),
@@ -1793,8 +1823,10 @@ const Settings = {
       Object.assign(this.v, s);
       this.v.weights = Object.assign({}, DEFAULTS.weights, s.weights || {});
       this.v.layers = Object.assign({}, DEFAULTS.layers, s.layers || {});
-      if (!Array.isArray(this.v.filter) || !this.v.filter.length) this.v.filter = [0, 1, 2];
+      if (!Array.isArray(this.v.filter) || !this.v.filter.length || !s.st5) { this.v.filter = ST_ALL.slice(); this.v.st5 = true; }   // 5 status classes (v1.9.8)
+      if (!s.ph2000) { this.v.photoMaxEdge = 2000; this.v.ph2000 = true; }   // photos 2000 x 1500 px (v1.9.8)
       if (!Array.isArray(s.hudKinds)) this.v.hudKinds = s.hudRows === 'b' ? ['building'] : ['building', 'road'];
+      if (!Array.isArray(s.hudShow)) this.v.hudShow = [];   // detail rows on the progress card: off until switched on in the card's ⚙
     }
   },
   set(k, v) { this.v[k] = v; return this.save(); },
@@ -2158,7 +2190,7 @@ const Align = {
     Panel.refreshIf('kroki');
   },
   addMarker(c) {
-    const m = L.marker([c.lat, c.lng], { pane: 'cpPane', draggable: true, icon: this.cpIcon(c), autoPan: true, keyboard: false });
+    const m = L.marker([c.lat, c.lng], { pane: 'cpPane', draggable: true, icon: this.cpIcon(c), autoPan: false, keyboard: false });
     m.on('dragstart', () => { this._undo = clone(this.cps); });
     m.on('drag', e => { const ll = e.target.getLatLng(); c.lat = ll.lat; c.lng = ll.lng; this.liveApply(); });
     m.on('dragend', () => { const ll = m.getLatLng(); c.lat = ll.lat; c.lng = ll.lng; this.apply(false); this.offerUndo('Control point ' + c.id + ' moved.'); });
@@ -2319,7 +2351,7 @@ const Feat = {
     // fresh device: start empty (no built-in buildings / paths / boundary)
     await DB.setKV('geoVer', GEO_VER, true); return 'empty';
   },
-  norm(f) { return Object.assign({ status: 0, note: '', name: '', photos: [], bound: false, px: null, hist: [] }, f); },
+  norm(f) { return Object.assign({ status: ST_NEW, note: '', name: '', photos: [], bound: false, px: null, hist: [] }, f); },
   /** build the initial data set from the geometry extracted from the layout plan */
   seed() {
     this.all.clear(); const t = nowISO();
@@ -2340,7 +2372,7 @@ const Feat = {
     const s = f.status | 0, sel = this.sel === f.id;
     if (f.kind === 'building') {
       const pat = PATTERNS[f.pattern] && f.pattern !== 'solid' ? f.pattern : null;
-      return { pane: 'bldPane', color: sel ? SEL_COLOR : SCD[s], weight: sel ? 4 : 2, fillColor: pat ? `url(#pat-${pat}-${s})` : SC[s], fillOpacity: pat ? (sel ? 1 : 0.95) : (sel ? 0.62 : 0.5), opacity: 1 };
+      return { pane: 'bldPane', color: sel ? SEL_COLOR : SCD[s], weight: sel ? 4 : 2, fillColor: pat ? `url(#pat-${pat}-${s})` : SC[s], fillOpacity: pat ? (sel ? 1 : 0.95) : Math.min(0.9, SFO[s] + (sel ? 0.12 : 0)), opacity: 1 };
     }
     if (f.kind === 'tech' || f.kind === 'room') return { pane: f.kind + 'Pane', color: sel ? SEL_COLOR : SC[s], weight: sel ? 6 : 4.5, fillColor: KIND_FILL[f.kind], fillOpacity: sel ? 0.6 : 0.45, opacity: 1, lineJoin: 'round' };
     if (f.kind === 'area') { const t = AREA_TYPES[f.atype] || AREA_TYPES.diger; return { pane: 'areaPane', color: sel ? SEL_COLOR : SC[s], weight: sel ? 4 : 3, dashArray: sel ? null : '7 5', fillColor: t.fill, fillOpacity: sel ? 0.55 : 0.33, opacity: 1 }; }
@@ -2360,7 +2392,7 @@ const Feat = {
     } else if (f.kind === 'road') {
       const s = f.status | 0, sel = this.sel === f.id;
       const cas = { pane: 'roadPane', color: sel ? SEL_COLOR : '#111', weight: sel ? 12 : 9, opacity: sel ? 0.95 : 0.6, interactive: false, lineCap: 'round', lineJoin: 'round' };
-      const ln = { pane: 'roadPane', color: SC[s], weight: 5, opacity: 1, interactive: false, lineCap: 'round', lineJoin: 'round', dashArray: s === 1 ? '10 6' : null };
+      const ln = { pane: 'roadPane', color: SC[s], weight: 5, opacity: 1, interactive: false, lineCap: 'round', lineJoin: 'round', dashArray: null };
       if (isNew) {
         o.cas = L.polyline(f.ll, cas); o.main = L.polyline(f.ll, ln);
         o.hit = L.polyline(f.ll, { pane: 'roadPane', weight: 20, opacity: 0, interactive: true, lineCap: 'round' }); o.hit.on('click', click);
@@ -2398,17 +2430,17 @@ const Feat = {
   renderAll() { for (const f of this.all.values()) this.render(f); this.applyFilter(true); },
   applyFilter(silent) {
     for (const f of this.all.values()) this.place(f);
-    const vis = Settings.v.filter, all = vis.length === 3;
+    const vis = Settings.v.filter, all = vis.length === ST_ALL.length;
     $$('#filterSeg button').forEach(b => b.classList.toggle('on', b.dataset.f === 'all' ? all : (!all && vis.includes(+b.dataset.f))));
     if (!silent) Settings.save();
     Progress.update();
   },
   tapFilter(f) {
-    if (f === 'all') Settings.v.filter = [0, 1, 2];
+    if (f === 'all') Settings.v.filter = ST_ALL.slice();
     else {
       const k = +f; let v = new Set(Settings.v.filter);
-      if (v.size === 3) v = new Set([k]); else if (v.has(k)) v.delete(k); else v.add(k);
-      Settings.v.filter = v.size ? [...v].sort() : [0, 1, 2];
+      if (v.size === ST_ALL.length) v = new Set([k]); else if (v.has(k)) v.delete(k); else v.add(k);
+      Settings.v.filter = v.size ? [...v].sort() : ST_ALL.slice();
     }
     this.applyFilter();
   },
@@ -2520,7 +2552,7 @@ const Feat = {
     if ((f.status | 0) === s) return;
     const prev = f.status | 0; f.status = s; f.hist = (f.hist || []).concat([{ s, t: nowISO() }]).slice(-30);
     this.save(f); this.refresh(f); Progress.update();
-    UI.toast(`${this.title(f)}: ${ST[f.kind][s]}`, { type: s === 2 ? 'ok' : s === 1 ? 'warn' : '', timeout: 2600, action: 'UNDO',
+    UI.toast(`${this.title(f)}: ${ST[f.kind][s]}`, { type: s === 2 || s === 3 ? 'ok' : s === 1 ? 'warn' : '', timeout: 2600, action: 'UNDO',
       onAction: () => { f.status = prev; f.hist.push({ s: prev, t: nowISO() }); this.save(f); this.refresh(f); Progress.update(); Panel.refreshIf(f.id); } });
   },
   /** geometry edited by hand: detach from the layout plan */
@@ -2724,8 +2756,8 @@ const Panel = {
       return;
     }
     /* status picker */
-    const pick = h('div', { class: 'stpick' }, ST[f.kind].map((lbl, i) => h('button', { class: `s${i}${s === i ? ' on' : ''}`, 'aria-pressed': String(s === i),
-      onclick: () => { Feat.setStatus(f, i); this.render(); } }, h('i', { class: 'dot d' + i }), lbl)));
+    const pick = h('div', { class: 'stpick' }, ST_ORDER.map(i => h('button', { class: `s${i}${s === i ? ' on' : ''}`, 'aria-pressed': String(s === i),
+      onclick: () => { Feat.setStatus(f, i); this.render(); } }, h('i', { class: 'dot d' + i }), ST[f.kind][i])));
     body.append(pick);
 
     /* identity fields */
@@ -2757,7 +2789,7 @@ const Panel = {
       const cur = PATTERNS[f.pattern] ? f.pattern : 'solid';
       body.append(h('div', { class: 'fld' }, h('span', { class: 'fld-label' }, 'Fill pattern'),
         h('div', { class: 'patpick' }, Object.entries(PATTERNS).map(([k, lbl]) => h('button', { class: cur === k ? 'on' : '', 'aria-pressed': String(cur === k), title: lbl,
-          onclick: () => { f.pattern = k === 'solid' ? undefined : k; if (k === 'solid') delete f.pattern; Feat.save(f); Feat.refresh(f); this.render(); }, html: patternSwatch(k, s) + `<span>${esc(lbl)}</span>` })))));
+          onclick: () => { f.pattern = k === 'solid' ? undefined : k; if (k === 'solid') delete f.pattern; Feat.save(f); Feat.refresh(f); this.render(); }, html: patternSwatch(k, s) + `<span>${esc(PATTERN_SHORT[k] || lbl)}</span>` })))));
     } else if (f.kind === 'area') {
       const sel = h('select', {}, Object.entries(AREA_TYPES).map(([k, t]) => h('option', { value: k, selected: f.atype === k ? true : null }, t.label)));
       sel.addEventListener('change', () => { f.atype = sel.value; Feat.save(f); Feat.refresh(f); });
@@ -2902,8 +2934,23 @@ const Photos = {
         h('dt', {}, 'Date'), h('dd', {}, fmtDT(r.ts)), h('dt', {}, 'Size'), h('dd', {}, `${r.w}×${r.h} px · ${fmtBytes(r.blob.size)}`),
         h('dt', {}, 'Device GPS'), h('dd', {}, r.gps ? `${r.gps.lat.toFixed(6)}, ${r.gps.lng.toFixed(6)} ±${Math.round(r.gps.acc)} m` : '—'))),
       buttons: [{ label: 'Delete', cls: 'danger', onClick: async () => { if (!(await UI.confirm('Delete this photo?', { ok: 'Delete', danger: true }))) return false; await this.remove(fid, pid); } },
+        { label: '✎ Draw', onClick: () => { this.annotate(fid, pid); } },
         { label: 'Download', onClick: () => { downloadBlob(r.blob, `${(Feat.title(f)).replace(/\s+/g, '_')}_${pid.slice(0, 6)}.jpg`); return false; } },
         { label: 'Close', cls: 'primary' }] });
+  },
+  /** draw on the photo; the drawing is burned into the stored photo (overwrites it) */
+  async annotate(fid, pid) {
+    const f = Feat.get(fid), r = await DB.get('photos', pid); if (!f || !r) return;
+    try {
+      const out = await PhotoDraw.open(r.blob, Feat.title(f) + ' · photo');
+      if (out) {
+        r.blob = out; r.thumb = await PhotoDraw.thumb(out, 320); r.edited = nowISO();
+        await DB.put('photos', r);
+        const u = this.urls.get(pid); if (u) { URL.revokeObjectURL(u); this.urls.delete(pid); }
+        Panel.refreshIf(fid); UI.toast('Drawing saved on the photo.', { type: 'ok', timeout: 2000 });
+      }
+    } catch (e) { UI.toast('Could not draw on the photo: ' + errMsg(e), { type: 'error' }); }
+    this.view(fid, pid);
   },
   async remove(fid, pid) {
     const f = Feat.get(fid); if (!f) return;
@@ -2914,7 +2961,62 @@ const Photos = {
   }
 };
 
+/** Draw on a photo (freehand). open(blob) -> Promise<Blob|null>: the annotated JPEG at the photo's own size, or null (cancelled). */
+const PhotoDraw = {
+  COLORS: ['#ff1744', '#ffea00', '#00e676', '#2979ff', '#ffffff', '#000000'],
+  WIDTHS: [['Thin', 0.004], ['Medium', 0.008], ['Thick', 0.016]],
+  async open(blob, title) {
+    const src = await Photos.decode(blob);
+    const W = src.naturalWidth || src.width, H = src.naturalHeight || src.height;
+    if (!W || !H) { if (src.close) src.close(); throw new Error('Could not read the image.'); }
+    const base = document.createElement('canvas'); base.width = W; base.height = H; base.getContext('2d').drawImage(src, 0, 0, W, H); if (src.close) src.close();
+    const cv = h('canvas', { class: 'pd-cv' }); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+    let color = this.COLORS[0], wi = 1, strokes = [], cur = null;
+    const lw = () => Math.max(2, this.WIDTHS[wi][1] * Math.max(W, H));
+    const seg = (st, a, b) => { ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+    const dot = st => { ctx.fillStyle = st.c; ctx.beginPath(); ctx.arc(st.p[0][0], st.p[0][1], st.w / 2, 0, Math.PI * 2); ctx.fill(); };
+    const paint = st => { if (st.p.length === 1) return dot(st); ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(st.p[0][0], st.p[0][1]); for (const q of st.p.slice(1)) ctx.lineTo(q[0], q[1]); ctx.stroke(); };
+    const redraw = () => { ctx.drawImage(base, 0, 0); for (const st of strokes) paint(st); sync(); };
+    const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+    cv.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { c: color, w: lw(), p: [pt(e)], id: e.pointerId }; strokes.push(cur); dot(cur); });
+    cv.addEventListener('pointermove', e => { if (!cur || e.pointerId !== cur.id) return; e.preventDefault(); const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of (list.length ? list : [e])) { const q = pt(ev), a = cur.p[cur.p.length - 1]; if (Math.hypot(q[0] - a[0], q[1] - a[1]) < 1) continue; cur.p.push(q); seg(cur, a, q); } });
+    const end = e => { if (cur && e.pointerId === cur.id) { cur = null; sync(); } };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    const btn = (label, onClick, cls = '') => h('button', { class: 'btn small ' + cls, onclick: onClick }, label);
+    const sw = this.COLORS.map(c => h('button', { class: 'pd-sw', style: `background:${c}`, title: c, 'aria-label': 'Colour ' + c, onclick: () => { color = c; sync(); } }));
+    const wb = this.WIDTHS.map(([l], i) => btn(l, () => { wi = i; sync(); }));
+    const undoB = btn('↶ Undo', () => { strokes.pop(); redraw(); }), clearB = btn('Clear', () => { strokes = []; redraw(); });
+    const sync = () => { sw.forEach((b, i) => b.classList.toggle('on', this.COLORS[i] === color)); wb.forEach((b, i) => b.classList.toggle('on', i === wi)); undoB.disabled = clearB.disabled = !strokes.length; };
+    return new Promise(resolve => {
+      let done = false;
+      const finish = v => { if (done) return; done = true; window.removeEventListener('keydown', key, true); ov.remove(); base.width = base.height = 0; resolve(v); };
+      const save = async () => {
+        if (!strokes.length) return finish(null);
+        saveB.disabled = true; saveB.textContent = 'Saving…';
+        const out = await new Promise(r => cv.toBlob(r, 'image/jpeg', Number(Settings.v.photoQuality) || 0.9));
+        cv.width = cv.height = 0; finish(out || null);
+        if (!out) UI.toast('Could not encode the photo.', { type: 'error' });
+      };
+      const cancel = async () => { if (strokes.length && !(await UI.confirm('Discard the drawing?', { ok: 'Discard', danger: true }))) return; finish(null); };
+      const saveB = btn('✔ Save', save, 'primary');
+      const key = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancel(); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.stopPropagation(); e.preventDefault(); strokes.pop(); redraw(); } };
+      window.addEventListener('keydown', key, true);
+      const ov = h('div', { class: 'pd', role: 'dialog', 'aria-label': 'Draw on photo' },
+        h('div', { class: 'pd-bar' }, h('b', { class: 'pd-t' }, '✎ ' + (title || 'Draw on photo')), h('div', { class: 'pd-sws' }, ...sw), h('div', { class: 'pd-g' }, ...wb), h('div', { class: 'pd-g' }, undoB, clearB),
+          h('div', { class: 'pd-g' }, btn('Cancel', cancel), saveB)),
+        h('div', { class: 'pd-stage' }, cv));
+      document.body.append(ov); redraw();
+    });
+  },
+  /** thumbnail of a (redrawn) photo */
+  async thumb(blob, max) { const src = await Photos.decode(blob); const t = await Photos.shrink(src, max, 0.72); if (src.close) src.close(); return t.blob; }
+};
+
 /* == 10. Drawing, reshaping, splitting, merging =========================== */
+// Leaflet marker drag auto-pan is incompatible with leaflet-rotate (icon positions live in the rotate pane):
+// after the map has been panned it keeps panning every frame and throws the dragged vertex far away. Off for all markers.
+L.Marker.mergeOptions({ autoPan: false });
+if (L.Handler.MarkerDrag) L.Handler.MarkerDrag.prototype._adjustPan = function () {};
 const Edit = {
   id: null, hs: [], ms: [], ch: null, rh: null, undo: [], selV: -1,
   start(id) {
@@ -2951,7 +3053,7 @@ const Edit = {
     if (this.ch) { this.ch.remove(); this.ch = null; } if (this.rh) { this.rh.remove(); this.rh = null; }
     const map = MapUI.map, n = f.ll.length, closed = this.closed(f);
     f.ll.forEach((p, i) => {
-      const m = L.marker(p, { pane: 'handlePane', draggable: true, icon: this.icon('v' + (i === this.selV ? ' sel' : ''), 28), keyboard: false, autoPan: true, zIndexOffset: 1000 });
+      const m = L.marker(p, { pane: 'handlePane', draggable: true, icon: this.icon('v' + (i === this.selV ? ' sel' : ''), 28), keyboard: false, autoPan: false, zIndexOffset: 1000 });
       m.on('dragstart', () => this.push());
       m.on('drag', e => { const ll = e.target.getLatLng(); f.ll[i] = [ll.lat, ll.lng]; Feat.render(f); this.moveMids(f); });
       m.on('dragend', () => { this.selV = i; this.commit(f); this.refreshHandles(); });
@@ -3033,12 +3135,33 @@ const Draw = {
     d.shape = closed ? L.polygon([], { pane: 'drawPane', color: SEL_COLOR, weight: 3, fillColor: SEL_COLOR, fillOpacity: 0.15, dashArray: '6 5', interactive: false })
       : L.polyline([], { pane: 'drawPane', color: SEL_COLOR, weight: 5, dashArray: '8 6', interactive: false });
     d.shape.addTo(d.group);
+    if (kind === 'road' && !targetId) {   // continuous path drawing: every tap closes one segment = one path
+      d.chain = true; d.made = [];
+      d.rubber = L.polyline([], { pane: 'drawPane', color: SEL_COLOR, weight: 3, dashArray: '4 6', opacity: 0.85, interactive: false }).addTo(d.group);
+      d.mm = e => { const dd = this.d; if (!dd || !dd.pts.length) return; const a = dd.pts[dd.pts.length - 1]; dd.rubber.setLatLngs([a, [e.latlng.lat, e.latlng.lng]]); };
+      MapUI.map.on('mousemove', d.mm);
+    }
     Mode.set('draw', { crosshair: true, onExit: () => this.cleanup() });
     this.bar();
+  },
+  /** continuous path mode: lift the pen (next tap starts a new, unconnected path) */
+  lift() { const d = this.d; if (!d || !d.chain) return false; if (!d.pts.length) return false; d.pts = []; d.rubber.setLatLngs([]); this.redraw(); this.bar(); return true; },
+  chainBar() {
+    const d = this.d, n = d.made.length, len = d.made.reduce((a, id) => { const f = Feat.get(id); return a + (f ? lineLen(f.ll) : 0); }, 0);
+    Mode.bar({ title: `Draw paths — ${n} added${n ? ' · ' + fmtLen(len) : ''}`,
+      text: d.pts.length ? 'Tap the next point: the segment from the last point becomes a new path. ⤫ Lift pen (or Esc) to start somewhere else. Points snap to existing path ends / vertices.'
+        : 'Tap the start point. Every following tap adds one path segment. Points snap to existing path ends / vertices.',
+      buttons: [{ label: '↶ Undo', disabled: !n && !d.pts.length, onClick: () => this.undo() }, { label: '⊕ Point at centre', onClick: () => this.add(MapUI.map.getCenter()) },
+        { label: '⤫ Lift pen', disabled: !d.pts.length, onClick: () => this.lift() }, { label: '✔ Done', cls: 'primary', onClick: () => this.chainDone() }] });
+  },
+  chainDone() {
+    const d = this.d; if (!d) return; const n = d.made.length; Mode.clear();
+    if (n) UI.toast(`${n} path${n > 1 ? 's' : ''} added. To add bends: select a path → Edit shape → drag the small midpoint ring.`, { type: 'ok', timeout: 5000 });
   },
   min() { return this.d && this.d.kind === 'road' ? 2 : 3; },
   bar() {
     const d = this.d; if (!d) return;
+    if (d.chain) return this.chainBar();
     const n = d.pts.length, closed = d.kind !== 'road';
     let info = `${n} vertices`;
     if (n >= 2) info += closed && n >= 3 ? ` · ${fmtArea(polyArea(d.pts))}` : ` · ${fmtLen(lineLen(d.pts))}`;
@@ -3050,19 +3173,40 @@ const Draw = {
   snap(ll) {
     if (!this.d || this.d.kind !== 'road') return ll;
     const map = MapUI.map, p = map.latLngToContainerPoint(ll); let best = null;
-    for (const f of Feat.list('road')) { if (f.id === this.d.target) continue; for (const q of [f.ll[0], f.ll[f.ll.length - 1]]) { const d = p.distanceTo(map.latLngToContainerPoint(q)); if (d < 16 && (!best || d < best.d)) best = { d, q }; } }
+    for (const f of Feat.list('road')) { if (f.id === this.d.target) continue; for (const q of (this.d.chain ? f.ll : [f.ll[0], f.ll[f.ll.length - 1]])) { const d = p.distanceTo(map.latLngToContainerPoint(q)); if (d < 16 && (!best || d < best.d)) best = { d, q }; } }
     return best ? L.latLng(best.q[0], best.q[1]) : ll;
   },
   add(ll) {
     const d = this.d; if (!d) return; ll = this.snap(ll);
+    if (d.chain) {
+      const b = [ll.lat, ll.lng];
+      if (d.pts.length) {
+        const a = d.pts[d.pts.length - 1];
+        if (lineLen([a, b]) < 0.05) return;   // same point tapped twice
+        const t = nowISO(), f = Feat.add({ id: uid(), kind: 'road', code: Feat.nextRoadCode(), ll: [a, b], status: ST_NEW, created: t, updated: t, bound: false, px: null, hist: [] });
+        d.made.push(f.id); d.starts = (d.starts || []).concat([a]);
+      }
+      d.pts = [b]; d.rubber.setLatLngs([]); this.redraw(); this.bar(); return;
+    }
     d.pts.push([ll.lat, ll.lng]); this.redraw(); this.bar();
   },
-  undo() { if (!this.d || !this.d.pts.length) return; this.d.pts.pop(); this.redraw(); this.bar(); },
+  undo() {
+    const d = this.d; if (!d) return;
+    if (d.chain) {
+      // pen down with no segment from this point yet, and the last segment does not end here: just lift the pen
+      const lastId = d.made[d.made.length - 1], lf = lastId && Feat.get(lastId), end = lf && lf.ll[lf.ll.length - 1];
+      if (d.pts.length && !(end && end[0] === d.pts[0][0] && end[1] === d.pts[0][1])) { d.pts = []; d.rubber.setLatLngs([]); this.redraw(); this.bar(); return; }
+      if (!lastId) return;
+      d.made.pop(); const a = d.starts.pop(); Feat.remove(lastId, true);
+      d.pts = a ? [a] : []; d.rubber.setLatLngs([]); this.redraw(); this.bar(); return;
+    }
+    if (!d.pts.length) return; d.pts.pop(); this.redraw(); this.bar();
+  },
   redraw() {
     const d = this.d; d.shape.setLatLngs(d.pts);
     if (d.dots) d.dots.forEach(x => x.remove()); d.dots = d.pts.map((p, i) => L.circleMarker(p, { pane: 'drawPane', radius: i === 0 ? 8 : 6, color: '#000', weight: 2, fillColor: i === 0 ? SEL_COLOR : '#fff', fillOpacity: 1, interactive: false }).addTo(d.group));
   },
-  cleanup() { if (this.d) { this.d.group.remove(); this.d = null; } },
+  cleanup() { if (this.d) { if (this.d.mm) MapUI.map.off('mousemove', this.d.mm); this.d.group.remove(); this.d = null; } },
   finish() {
     const d = this.d; if (!d || d.pts.length < this.min()) return;
     const pts = d.pts.map(p => [p[0], p[1]]), kind = d.kind, target = d.target;
@@ -3075,7 +3219,7 @@ const Draw = {
       UI.toast(Feat.title(f) + ' redrawn.', { action: 'UNDO', onAction: () => restore().then(() => { if (kind === 'boundary') Minimap.drawBoundary(); Panel.refreshIf(target); }) });
       return;
     }
-    const t = nowISO(), base = { id: uid(), kind, ll: pts, status: 0, created: t, updated: t, bound: false, px: null, hist: [] };
+    const t = nowISO(), base = { id: uid(), kind, ll: pts, status: ST_NEW, created: t, updated: t, bound: false, px: null, hist: [] };
     if (kind === 'road') base.code = Feat.nextRoadCode(); else if (kind === 'boundary') base.name = 'Work area boundary'; else base.num = Feat.nextNum(kind);
     if (kind === 'area') base.atype = 'acik';
     if (kind === 'building') base.group = '';
@@ -3145,7 +3289,7 @@ const Tools = {
     const map = MapUI.map, d = L.point(28, 28);   // shift on screen so the copy is visible next to the original
     const ll = f.ll.map(p => { const q = map.latLngToContainerPoint(p).add(d), r = map.containerPointToLatLng(q); return [r.lat, r.lng]; });
     const t = nowISO();
-    const g = Feat.add({ id: uid(), kind: f.kind, num: Feat.nextNum(f.kind), name, group: f.group, pattern: f.pattern, atype: f.atype, note: '', status: 0, ll,
+    const g = Feat.add({ id: uid(), kind: f.kind, num: Feat.nextNum(f.kind), name, group: f.group, pattern: f.pattern, atype: f.atype, note: '', status: ST_NEW, ll,
       bound: false, px: null, photos: [], created: t, updated: t, hist: [] });
     Feat.applyFilter(true); Panel.open(g.id); Edit.start(g.id);
     UI.toast(`${Feat.title(f)} duplicated: ${Feat.title(g)} · ${name}. Drag ✥ to move it.`, { type: 'ok', action: 'UNDO', onAction: () => { Panel.close(); Feat.snapshot([])([g.id]); } });
@@ -3189,28 +3333,54 @@ const Tools = {
 const Progress = {
   el: null, last: null,
   compute() {
-    const S = { b: { n: 0, c: [0, 0, 0] }, a: { n: 0, c: [0, 0, 0] }, t: { n: 0, c: [0, 0, 0] }, m: { n: 0, c: [0, 0, 0] }, r: { n: 0, c: [0, 0, 0], len: [0, 0, 0], L: 0 }, groups: {} };
+    const Z = () => [0, 0, 0, 0, 0];
+    const S = { b: { n: 0, c: Z() }, a: { n: 0, c: Z() }, t: { n: 0, c: Z() }, m: { n: 0, c: Z() }, r: { n: 0, c: Z(), len: Z(), L: 0 }, groups: {} };
     for (const f of Feat.all.values()) {
-      const s = f.status | 0;
-      if (f.kind === 'building') { S.b.n++; S.b.c[s]++; const g = f.group || '(no group)'; const G = S.groups[g] || (S.groups[g] = { n: 0, c: [0, 0, 0] }); G.n++; G.c[s]++; }
+      const s = clamp(f.status | 0, 0, 4);
+      if (f.kind === 'building') { S.b.n++; S.b.c[s]++; const g = f.group || '(no group)'; const G = S.groups[g] || (S.groups[g] = { n: 0, c: Z() }); G.n++; G.c[s]++; }
       else if (f.kind === 'area') { S.a.n++; S.a.c[s]++; }
       else if (f.kind === 'tech') { S.t.n++; S.t.c[s]++; }
       else if (f.kind === 'room') { S.m.n++; S.m.c[s]++; }
       else if (f.kind === 'road') { const l = lineLen(f.ll); S.r.n++; S.r.c[s]++; S.r.len[s] += l; S.r.L += l; }
     }
-    const ex = o => o.n ? (o.c[1] + o.c[2]) / o.n : 0, dn = o => o.n ? o.c[2] / o.n : 0;
-    for (const k of ['b', 'a', 't', 'm']) { S[k].ex = ex(S[k]); S[k].dn = dn(S[k]); }
-    S.r.ex = S.r.L ? (S.r.len[1] + S.r.len[2]) / S.r.L : 0; S.r.dn = S.r.L ? (S.r.len[2] + 0.5 * S.r.len[1]) / S.r.L : 0;
+    /* Scanned = (Scan Completed + Modelled) / (To Be Scanned + Scan Completed + Modelled); Modelled = Modelled / same base.
+       Don't Scan and Building are left out (paths: by length). */
+    const fig = v => { const den = v[1] + v[2] + v[3]; return { den, ex: den ? (v[2] + v[3]) / den : 0, dn: den ? v[3] / den : 0 }; };
+    for (const k of ['b', 'a', 't', 'm']) Object.assign(S[k], fig(S[k].c));
+    Object.assign(S.r, fig(S.r.len));
     const w = Settings.v.weights; let ws = 0, e = 0, d = 0;
     // overall figures: the classes ticked for the progress card (Settings), weighted by their weights
     const on = Progress.kinds(), sel = [['b', 'building'], ['r', 'road'], ['t', 'tech']].filter(([, kk]) => on.includes(kk)).map(([k]) => k);
-    let use = sel.filter(k => w[k] > 0 && S[k].n); if (!use.length) use = sel.filter(k => S[k].n);   // all weights 0: equal shares
+    let use = sel.filter(k => w[k] > 0 && S[k].den); if (!use.length) use = sel.filter(k => S[k].den);   // all weights 0: equal shares
     for (const k of use) { const wk = w[k] > 0 ? w[k] : 1; ws += wk; e += wk * S[k].ex; d += wk * S[k].dn; }
     S.ex = ws ? e / ws : 0; S.dn = ws ? d / ws : 0;
     return S;
   },
   KINDS: [['building', 'Bldg', 'b', 'Buildings'], ['road', 'Path', 'r', 'Paths'], ['tech', 'Tech', 't', 'Technical areas']],
   kinds() { const k = Settings.v.hudKinds; return Array.isArray(k) ? k : ['building', 'road']; },
+  /** classes whose detail row (chips) is shown on the card - separate from the classes counted in the totals */
+  shown() { const k = Settings.v.hudShow; return Array.isArray(k) ? k : []; },
+  cfgOpen: false,
+  /** ⚙ section inside the card: rows shown, classes counted, weights */
+  cfg() {
+    const W = { building: 'b', road: 'r', tech: 't' }, v = Settings.v;
+    const t = h('table', { class: 'hud-cfg-t' }, h('tr', {}, h('th', {}, 'Class'), h('th', { title: 'Show the detail row (colour chips) on the card' }, 'Row'), h('th', { title: 'Count in the overall Scanned / Modelled figures' }, 'Count'), h('th', {}, 'Weight %')));
+    for (const [kind, , , long] of this.KINDS) {
+      const wk = W[kind];
+      const show = h('input', { type: 'checkbox' }); show.checked = this.shown().includes(kind);
+      show.addEventListener('change', () => { const set = new Set(this.shown()); show.checked ? set.add(kind) : set.delete(kind); Settings.set('hudShow', this.KINDS.map(x => x[0]).filter(x => set.has(x))); this.render(); });
+      const cnt = h('input', { type: 'checkbox' }); cnt.checked = this.kinds().includes(kind);
+      cnt.addEventListener('change', () => {
+        const set = new Set(this.kinds()); if (cnt.checked) { set.add(kind); if (!(v.weights[wk] > 0)) v.weights[wk] = 20; } else set.delete(kind);
+        Settings.set('hudKinds', this.KINDS.map(x => x[0]).filter(x => set.has(x))); this.render();
+      });
+      const w = h('input', { type: 'number', min: '0', max: '100', step: '5', value: String(v.weights[wk] || 0) });
+      w.addEventListener('change', () => { const n = clamp(Math.round(+w.value || 0), 0, 100); w.value = n; v.weights[wk] = n; Settings.save(); this.render(); });
+      t.append(h('tr', {}, h('td', {}, long), h('td', { class: 'c' }, show), h('td', { class: 'c' }, cnt), h('td', { class: 'c' }, w)));
+    }
+    return h('div', { class: 'hud-cfg', onclick: e => e.stopPropagation() }, h('div', { class: 'hud-cfg-h' }, 'Progress card settings'), t,
+      h('div', { class: 'hud-note' }, 'Row: detail line with the colour chips. Count + weight: what the overall Scanned / Modelled figures are made of (weights need not add up to 100; 0 = left out, unless all counted classes are 0).'));
+  },
   update: debounce(() => Progress.render(), 120),
   makeControl() {
     const Ctl = L.Control.extend({ options: { position: 'topleft' }, onAdd: () => { const el = this.el = h('div', { class: 'hud leaflet-control' }); L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); return el; } });
@@ -3223,35 +3393,39 @@ const Progress = {
     if (!this.el) return;
     const S = this.last = this.compute(), open = !!Settings.v.hudOpen, el = this.el; el.innerHTML = '';
     const top = h('div', { class: 'hud-top', title: 'Tap for details', onclick: () => { Settings.set('hudOpen', !Settings.v.hudOpen); this.render(); } },
-      h('div', { class: 'hud-kpi' }, h('small', {}, 'Surveyed'), h('b', {}, pct(S.ex)), h('div', { class: 'bar' }, h('i', { style: `width:${(S.ex * 100).toFixed(1)}%` }))),
+      h('div', { class: 'hud-kpi' }, h('small', {}, 'Scanned'), h('b', {}, pct(S.ex)), h('div', { class: 'bar scan' }, h('i', { style: `width:${(S.ex * 100).toFixed(1)}%` }))),
       h('div', { class: 'hud-kpi' }, h('small', {}, 'Modelled'), h('b', {}, pct(S.dn)), h('div', { class: 'bar done' }, h('i', { style: `width:${(S.dn * 100).toFixed(1)}%` }))),
+      h('button', { class: 'hud-arrow hud-gear' + (this.cfgOpen ? ' on' : ''), title: 'Progress card settings', 'aria-label': 'Progress card settings', 'aria-pressed': String(this.cfgOpen),
+        onclick: e => { e.stopPropagation(); this.cfgOpen = !this.cfgOpen; this.render(); } }, '⚙'),
       h('button', { class: 'hud-arrow', 'aria-label': open ? 'Collapse' : 'Expand' }, open ? '▴' : '▾'));
     const rows = h('div', { class: 'hud-rows' });
     const row = (lbl, o, kind) => rows.append(h('div', { class: 'hud-row' }, h('span', { class: 'lbl' }, lbl),
-      this.chip(0, o.c[0], ST[kind][0]), this.chip(1, o.c[1], ST[kind][1]), this.chip(2, o.c[2], ST[kind][2]), h('span', { class: 'hint' }, '/' + o.n, h('span', { class: 'pc' }, ' · ' + pct(o.ex)))));
-    const on = this.kinds();
-    for (const [kind, lbl, key] of this.KINDS) if (on.includes(kind)) row(lbl, S[key], kind);
-    if (!on.length) rows.append(h('div', { class: 'hud-row' }, h('span', { class: 'hint' }, 'No class selected (Settings → Progress card).')));
-    if (Settings.v.filter.length < 3) rows.append(h('div', { class: 'hud-row' }, h('span', { class: 'lbl' }, 'Filter'),
+      ...ST_ORDER.map(i => this.chip(i, o.c[i], ST[kind][i])), h('span', { class: 'hint pc' }, pct(o.ex))));
+    const on = this.kinds(), shown = this.shown();
+    for (const [kind, lbl, key] of this.KINDS) if (shown.includes(kind)) row(lbl, S[key], kind);
+    if (!on.length) rows.append(h('div', { class: 'hud-row' }, h('span', { class: 'hint' }, 'No class counted (⚙ on this card).')));
+    if (Settings.v.filter.length < ST_ALL.length) rows.append(h('div', { class: 'hud-row' }, h('span', { class: 'lbl' }, 'Filter'),
       h('span', { class: 'hint' }, 'only ', ...Settings.v.filter.map(i => h('i', { class: 'dot d' + i, style: 'width:11px;height:11px;margin-right:2px' }))),
       h('button', { class: 'chip', onclick: e => { e.stopPropagation(); Feat.tapFilter('all'); } }, 'Show all')));
-    el.append(top, rows);
+    el.append(top);
+    if (rows.children.length) el.append(rows); else top.style.paddingBottom = '8px';
+    if (this.cfgOpen) el.append(this.cfg());
     if (open) {
-      const t = h('table', {}, h('tr', {}, h('th', {}, 'Category'), h('th', {}, 'Surv.'), h('th', {}, 'Mod.'), h('th', {}, 'Weight')),
+      const t = h('table', {}, h('tr', {}, h('th', {}, 'Category'), h('th', {}, 'Scan.'), h('th', {}, 'Mod.'), h('th', {}, 'Weight')),
         h('tr', {}, h('td', {}, `Buildings (${S.b.n})`), h('td', { class: 'n' }, pct(S.b.ex)), h('td', { class: 'n' }, pct(S.b.dn)), h('td', { class: 'n' }, Settings.v.weights.b + '%')),
         h('tr', {}, h('td', {}, `Paths (${fmtLen(S.r.L)})`), h('td', { class: 'n' }, pct(S.r.ex)), h('td', { class: 'n' }, pct(S.r.dn)), h('td', { class: 'n' }, Settings.v.weights.r + '%')),
         h('tr', {}, h('td', {}, `Areas (${S.a.n})`), h('td', { class: 'n' }, pct(S.a.ex)), h('td', { class: 'n' }, pct(S.a.dn)), h('td', { class: 'n' }, Settings.v.weights.a + '%')),
         h('tr', {}, h('td', {}, `Technical areas (${S.t.n})`), h('td', { class: 'n' }, pct(S.t.ex)), h('td', { class: 'n' }, pct(S.t.dn)), h('td', { class: 'n' }, (Settings.v.weights.t || 0) + '%')),
         h('tr', {}, h('td', {}, `Rooms (${S.m.n})`), h('td', { class: 'n' }, pct(S.m.ex)), h('td', { class: 'n' }, pct(S.m.dn)), h('td', { class: 'n' }, (Settings.v.weights.m || 0) + '%')));
-      el.append(h('div', { class: 'hud-more' }, t, h('div', { class: 'hint', style: 'margin-top:4px' }, 'Path lengths: ', ...[0, 1, 2].flatMap(i => [h('i', { class: 'dot d' + i, style: 'width:10px;height:10px;margin:0 3px 0 6px' }), fmtLen(S.r.len[i])])),
-        h('div', { class: 'hud-note' }, 'Surveyed: share of yellow + green. Modelled: buildings/areas green; paths green + partial at ½ (by length). Overall figures: the classes ticked in Settings, weighted. Tap the colour chips to filter.')));
+      el.append(h('div', { class: 'hud-more' }, t, h('div', { class: 'hint', style: 'margin-top:4px' }, 'Path lengths: ', ...ST_ORDER.flatMap(i => [h('i', { class: 'dot d' + i, style: 'width:10px;height:10px;margin:0 3px 0 6px' }), fmtLen(S.r.len[i])])),
+        h('div', { class: 'hud-note' }, 'Scanned: (Scan Completed + Modelled) ÷ (To Be Scanned + Scan Completed + Modelled). Modelled: Modelled ÷ the same. Don’t Scan and Building are left out; paths by length. Overall figures: the classes counted under ⚙, weighted. Tap the colour chips to filter.')));
     }
   }
 };
 
 const ListUI = {
   open(tab = 'building') {
-    let q = '', stf = new Set([0, 1, 2]), grp = '';
+    let q = '', stf = new Set(ST_ALL), grp = '';
     const body = h('div', {}), listEl = h('div', { class: 'list' }), tabs = h('div', { class: 'tabs' }), chips = h('div', { class: 'row', style: 'margin:6px 0' });
     const search = h('input', { type: 'search', placeholder: 'Search number, name, group or note…' });
     const gsel = h('select', { style: 'max-width:100%' });
@@ -3260,7 +3434,7 @@ const ListUI = {
       tabs.innerHTML = '';
       for (const [k, l] of [['building', 'Buildings'], ['area', 'Areas'], ['tech', 'Technical'], ['room', 'Rooms'], ['road', 'Paths']]) tabs.append(h('button', { class: 'btn small' + (tab === k ? ' on' : ''), onclick: () => { tab = k; grp = ''; render(); } }, `${l} (${Feat.list(k).length})`));
       chips.innerHTML = '';
-      ST[tab].forEach((lbl, i) => chips.append(h('button', { class: 'btn small' + (stf.has(i) ? ' on' : ''), onclick: () => { stf.has(i) ? stf.delete(i) : stf.add(i); if (!stf.size) stf = new Set([0, 1, 2]); render(); } }, h('i', { class: 'dot d' + i }), lbl)));
+      ST_ORDER.forEach(i => { const lbl = ST[tab][i]; chips.append(h('button', { class: 'btn small' + (stf.has(i) ? ' on' : ''), onclick: () => { stf.has(i) ? stf.delete(i) : stf.add(i); if (!stf.size) stf = new Set(ST_ALL); render(); } }, h('i', { class: 'dot d' + i }), lbl)); });
       gsel.hidden = tab !== 'building';
       if (tab === 'building') { const gs = [...new Set(Feat.list('building').map(f => f.group || '(no group)'))].sort(); gsel.innerHTML = ''; gsel.append(h('option', { value: '' }, 'All groups'), ...gs.map(g => h('option', { value: g, selected: g === grp ? true : null }, g))); }
       const coll = new Intl.Collator('en', { numeric: true });
@@ -4969,7 +5143,7 @@ const Points = {
   render(p) {
     let m = this.markers.get(p.id);
     if (!m) {
-      m = L.marker([p.lat, p.lon], { icon: this.iconFor(p), draggable: false, autoPan: true, keyboard: false, riseOnHover: true });
+      m = L.marker([p.lat, p.lon], { icon: this.iconFor(p), draggable: false, autoPan: false, keyboard: false, riseOnHover: true });
       m.on('click', () => {
         if (SheetEdit.it) { if (SheetEdit.pick) SheetEdit.pickAt(L.latLng(p.lat, p.lon)); return; } // control point = this point
         if (Mode.cur) return;
@@ -5350,6 +5524,20 @@ const PPanel = {
         if (await UI.confirm(`Delete <b>${esc(p.code)}</b>${n ? ` and its <b>${n} photo(s)</b>` : ''}?<br>You can undo for a few seconds.`, { title: 'Delete point', ok: 'Delete', danger: true })) Points.remove(p.id);
       } }, 'Delete point')));
   },
+  /** draw on a point photo; burned into the stored photo (overwrites it) */
+  async annotatePhoto(pointId, photoId) {
+    const p = Points.get(pointId); const ph = p && p.photos.find(x => x.id === photoId); if (!ph) return;
+    const rec = await DB.get('pphotos', photoId); if (!rec) return;
+    try {
+      const out = await PhotoDraw.open(rec.blob, `${p.code} - ${roleLabel(p.type, ph.role)}`);
+      if (out) {
+        rec.blob = out; rec.thumb = await PhotoDraw.thumb(out, 360); ph.size = out.size; ph.edited = new Date().toISOString(); p.updated = ph.edited;
+        await DB.batch([{ store: 'pphotos', op: 'put', val: rec }, { store: 'points', op: 'put', val: p }]);
+        PPhotos.revoke(ph.id); Points.render(p); PPanel.refreshIf(p.id); UI.toast('Drawing saved on the photo.', { type: 'ok', timeout: 2000 });
+      }
+    } catch (e) { UI.toast('Could not draw on the photo: ' + errMsg(e), { type: 'error' }); }
+    this.viewPhoto(pointId, photoId);
+  },
   /** Full photo viewer with info, retake and delete. */
   async viewPhoto(pointId, photoId) {
     const p = Points.get(pointId); const ph = p && p.photos.find(x => x.id === photoId); if (!ph) return;
@@ -5371,6 +5559,7 @@ const PPanel = {
       buttons: [
         { label: 'Delete photo', cls: 'danger', onClick: async () => { if (!(await UI.confirm(`Delete ${esc(name)}?`, { ok: 'Delete', danger: true }))) return false; await PPhotos.remove(p, ph.id); } },
         { label: 'Retake', onClick: () => { PPhotos.take(p.id, ph.role, ph.id); /* not awaited: modal closes, camera opens */ } },
+        { label: '✎ Draw', onClick: () => { this.annotatePhoto(p.id, ph.id); } },
         { label: 'Close', cls: 'primary' }
       ]
     });
@@ -6013,7 +6202,7 @@ const FeatImport = {
     else throw new Error(`"${name}" is not a GeoJSON file (expected a FeatureCollection, Feature or geometry).`);
     const crs = GeoImport.readCrs(gj), base = name.split('/').pop(), md = gj.metadata || {};
     let hint = null; for (const [re, k] of this.KIND_RE) if (re.test(base)) { hint = k; break; }
-    if (!hint && Array.isArray(md.status_labels) && md.status_labels[0] === ST.road[0]) hint = 'road';
+    if (!hint && Array.isArray(md.status_labels) && md.status_labels[0] === 'Not started') hint = 'road';
     const items = [], skipped = {}, ptFeats = []; let points = 0, holes = 0, multi = 0;
     const skip = r => { skipped[r] = (skipped[r] || 0) + 1; };
     const conv = c => {
@@ -6031,10 +6220,11 @@ const FeatImport = {
       return out;
     };
     const statusOf = (P, kind) => {
-      if (P.status != null && P.status !== '' && isFinite(P.status)) return clamp(Math.round(+P.status), 0, 2);
+      // numeric codes keep their colour: 0 red = Don't Scan, 1 yellow = To Be Scanned, 2 green = Scan Completed
+      if (P.status != null && P.status !== '' && isFinite(P.status)) return clamp(Math.round(+P.status), 0, 4);
       const lbl = String(P.status_label || P.status || '').trim().toLowerCase(); if (!lbl) return null;
-      for (const k of kind ? [kind] : Object.keys(ST)) { const i = ST[k].findIndex(x => x.toLowerCase() === lbl); if (i >= 0) return i; }
-      return null;
+      const i = ST_LABELS.findIndex(x => x.toLowerCase() === lbl); if (i >= 0) return i;
+      return lbl in ST_ALIAS ? ST_ALIAS[lbl] : null;
     };
     feats.forEach(f => {
       if (!f || f.type !== 'Feature' || !f.geometry || !f.geometry.type) return skip('no geometry');
@@ -6593,7 +6783,7 @@ const MapExport = {
           if (kind === 'road') {
             const s = f.status | 0;
             this.stroke(ctx, pts, false, { color: '#111', weight: 9, opacity: 0.6 }, k);
-            this.stroke(ctx, pts, false, { color: SC[s], weight: 5, opacity: 1, dashArray: s === 1 ? '10 6' : null }, k);
+            this.stroke(ctx, pts, false, { color: SC[s], weight: 5, opacity: 1, dashArray: null }, k);
             const R = { pts, bb: bbOf(pts) }; roads.push(R);
             if (inView(R.bb)) labels.push({ anchor: P(lineMid(f.ll)), text: Feat.labelText(f), cls: 'road', s, road: R });
           } else if (kind === 'boundary') {
@@ -6697,12 +6887,14 @@ const MapExport = {
   },
   /** same hatches as the SVG patterns in #patDefs */
   pattern(ctx, kind, s, k) {
-    const n = kind === 'cross' ? 12 : 10, c = document.createElement('canvas'); c.width = c.height = Math.round(n * k);
+    const n = kind === 'cross' || kind === 'grid' ? 12 : 10, c = document.createElement('canvas'); c.width = c.height = Math.round(n * k);
     const g = c.getContext('2d'); g.scale(k, k);
     g.fillStyle = SC[s]; g.globalAlpha = 0.22; g.fillRect(0, 0, n, n); g.globalAlpha = 1;
     g.strokeStyle = g.fillStyle = SCD[s];
     if (kind === 'cross') { g.lineWidth = 2; g.beginPath(); for (const [a, b, c2, d] of [[0, 0, 12, 12], [12, 0, 0, 12], [-3, 9, 3, 15], [9, -3, 15, 3], [-3, 3, 3, -3], [9, 15, 15, 9]]) { g.moveTo(a, b); g.lineTo(c2, d); } g.stroke(); }
     else if (kind === 'dots') { g.beginPath(); g.arc(5, 5, 2.6, 0, Math.PI * 2); g.fill(); }
+    else if (kind === 'diag') { g.lineWidth = 2.2; g.beginPath(); for (const [a, b, c2, d] of [[-2.5, 2.5, 2.5, -2.5], [0, 10, 10, 0], [7.5, 12.5, 12.5, 7.5]]) { g.moveTo(a, b); g.lineTo(c2, d); } g.stroke(); }
+    else if (kind === 'grid') { g.lineWidth = 1.8; g.beginPath(); g.moveTo(0, 6); g.lineTo(12, 6); g.moveTo(6, 0); g.lineTo(6, 12); g.stroke(); }
     else { g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 5); g.lineTo(10, 5); g.stroke(); }
     return ctx.createPattern(c, 'repeat');
   },
@@ -6829,7 +7021,7 @@ const MapExport = {
   /** same figures as the progress card (top left) */
   progressBox(ctx, k, x, y, dry) {
     const S = Progress.compute(), on = Progress.kinds(), rows = Progress.KINDS.filter(x => on.includes(x[0])).map(([kind, , key, long]) => [long, S[key], kind]);
-    const w = 400 * k, rh = 30 * k, h = (128 + rows.length * 30 + 34) * k;
+    const w = 470 * k, rh = 30 * k, h = (128 + rows.length * 30 + 56) * k;
     if (dry) return { x0: x, y0: y, x1: x + w, y1: y + h };
     this.card(ctx, x, y, w, h, k);
     const L0 = x + 18 * k; let cy = y + 30 * k;
@@ -6842,20 +7034,24 @@ const MapExport = {
       this.rrect(ctx, xx, cy + 54 * k, 165 * k, 8 * k, 4 * k); ctx.fillStyle = '#e0e0e0'; ctx.fill();
       if (v > 0) { this.rrect(ctx, xx, cy + 54 * k, Math.max(8 * k, 165 * k * Math.min(1, v)), 8 * k, 4 * k); ctx.fillStyle = col; ctx.fill(); }
     };
-    kpi('Surveyed', S.ex, '#f9a825', L0); kpi('Modelled', S.dn, '#2e7d32', L0 + 190 * k);
+    kpi('Scanned', S.ex, '#66bb6a', L0); kpi('Modelled', S.dn, '#1b5e20', L0 + 220 * k);
     cy += 80 * k;
     for (const [lbl, o, kind] of rows) {
       ctx.fillStyle = '#333'; ctx.font = this.font(13.5 * k, 850); ctx.fillText(lbl, L0, cy + 20 * k);
-      let xx = L0 + 132 * k;
-      for (let s = 0; s < 3; s++) {
+      let xx = L0 + 120 * k;
+      for (const s of ST_ORDER) {
         ctx.beginPath(); ctx.arc(xx + 7 * k, cy + 15 * k, 7 * k, 0, Math.PI * 2); ctx.fillStyle = SC[s]; ctx.fill(); ctx.lineWidth = 1.2 * k; ctx.strokeStyle = SCD[s]; ctx.stroke();
-        ctx.fillStyle = '#111'; ctx.font = this.font(14 * k, 800); ctx.fillText(String(o.c[s]), xx + 18 * k, cy + 20 * k); xx += 50 * k;
+        ctx.fillStyle = '#111'; ctx.font = this.font(14 * k, 800); ctx.fillText(String(o.c[s]), xx + 18 * k, cy + 20 * k); xx += 48 * k;
       }
-      ctx.fillStyle = '#555'; ctx.font = this.font(13 * k, 700); ctx.fillText(`/${o.n} · ${pct(o.ex)}`, xx + 2 * k, cy + 20 * k);
+      ctx.fillStyle = '#555'; ctx.font = this.font(13 * k, 700); ctx.fillText(pct(o.ex), xx + 2 * k, cy + 20 * k);
       cy += rh;
     }
     let lx = L0; ctx.font = this.font(11.5 * k, 600);
-    for (let s = 0; s < 3; s++) { ctx.fillStyle = SC[s]; ctx.fillText('●', lx, cy + 20 * k); lx += ctx.measureText('● ').width; ctx.fillStyle = '#555'; ctx.fillText(ST.building[s], lx, cy + 20 * k); lx += ctx.measureText(ST.building[s] + '    ').width; }
+    for (const s of ST_ORDER) {
+      const tw = ctx.measureText('● ' + ST.building[s] + '    ').width; if (lx + tw > x + w - 10 * k && lx > L0) { lx = L0; cy += 20 * k; }
+      ctx.beginPath(); ctx.arc(lx + 5 * k, cy + 16 * k, 5 * k, 0, Math.PI * 2); ctx.fillStyle = SC[s]; ctx.fill(); ctx.lineWidth = 1 * k; ctx.strokeStyle = SCD[s]; ctx.stroke(); lx += ctx.measureText('● ').width;
+      ctx.fillStyle = '#555'; ctx.fillText(ST.building[s], lx, cy + 20 * k); lx += ctx.measureText(ST.building[s] + '    ').width;
+    }
     ctx.restore();
   },
   fit(ctx, t, w) { t = String(t); if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; },
@@ -6864,9 +7060,14 @@ const MapExport = {
     this.card(ctx, x, y, w, h, k);
     const cx = x + w / 2, ty = y + 14 * k, by = y + 76 * k, hw = 17 * k;
     ctx.save();
-    ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx - hw, by); ctx.lineTo(cx, by - 14 * k); ctx.closePath(); ctx.fillStyle = '#111'; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx + hw, by); ctx.lineTo(cx, by - 14 * k); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2 * k; ctx.strokeStyle = '#111'; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx - hw, by); ctx.lineTo(cx, by - 14 * k); ctx.closePath(); ctx.stroke();
+    // halves filled only; the outline is stroked once as one shape with round joins (two separately stroked
+    // half-triangles gave two diverging miter spikes at the sharp tip)
+    const ny = by - 14 * k;
+    ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx - hw, by); ctx.lineTo(cx, ny); ctx.closePath(); ctx.fillStyle = '#111'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx + hw, by); ctx.lineTo(cx, ny); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.lineWidth = 2 * k; ctx.strokeStyle = '#111'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx + hw, by); ctx.lineTo(cx, ny); ctx.lineTo(cx - hw, by); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, ny); ctx.lineTo(cx, ty); ctx.stroke();
     ctx.fillStyle = '#111'; ctx.font = this.font(20 * k, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText('N', cx, y + h - 8 * k);
     ctx.restore();
   },
@@ -7263,6 +7464,235 @@ const Rasters = {
    E/N in the selected CRS are added as properties. File names are ASCII.  */
 /** Flat GPS-averaging columns (GeoJSON properties + CSV); null/empty for other sources. */
 const AVG_FIELDS = ['avg_duration_s', 'avg_samples_used', 'avg_samples_rejected', 'avg_est_accuracy_m', 'avg_alt_m'];
+/* === 13e. Status table export (Excel .xlsx + PNG image) ===================
+   Purpose: which buildings / technical areas still have to be scanned, which are done.
+   The .xlsx is written by hand (SpreadsheetML in a JSZip package): works offline, no library. */
+const TableExport = {
+  CLASSES: [['building', 'Buildings'], ['tech', 'Technical areas'], ['room', 'Rooms'], ['area', 'Areas'], ['road', 'Paths']],
+  COLS: [['name', 'Name'], ['group', 'Group'], ['host', 'In building'], ['len', 'Length / area'], ['changed', 'Status date'], ['photos', 'Photos'], ['note', 'Note']],
+  DEF: { classes: ['building', 'tech'], statuses: [4, 0, 1, 2, 3], cols: ['name', 'host'], sort: 'num', xlsx: true, png: true, summary: true },
+  opts() { const v = Object.assign({}, this.DEF, Settings.v.exportTable || {}); for (const k of ['classes', 'statuses', 'cols']) if (!Array.isArray(v[k])) v[k] = this.DEF[k].slice(); return v; },
+  /** options block for the export dialog */
+  optionsHtml() {
+    const o = this.opts(), ck = (name, val, on, lbl) => `<label class="check"><input type="checkbox" data-tx="${name}" value="${val}"${on ? ' checked' : ''}> ${lbl}</label>`;
+    return `<div class="tx-grp"><b>Classes</b><div class="row">${this.CLASSES.map(([k, l]) => ck('classes', k, o.classes.includes(k), l)).join('')}</div></div>
+      <div class="tx-grp"><b>Statuses</b><div class="row">${ST_ORDER.map(i => ck('statuses', i, o.statuses.includes(i), `<i class="dot d${i}"></i> ${esc(ST_LABELS[i])}`)).join('')}</div></div>
+      <div class="tx-grp"><b>Columns</b> <span class="hint">(number and status are always in)</span><div class="row">${this.COLS.map(([k, l]) => ck('cols', k, o.cols.includes(k), l)).join('')}</div></div>
+      <div class="grid2">
+        <label class="fld"><span>Sort</span><select data-tx="sort"><option value="num"${o.sort === 'num' ? ' selected' : ''}>By number</option><option value="status"${o.sort === 'status' ? ' selected' : ''}>By status, then number</option></select></label>
+        <div class="fld"><span>Output</span><div class="row">${ck('xlsx', 1, o.xlsx, 'Excel (.xlsx)')}${ck('png', 1, o.png, 'Image (PNG)')}${ck('summary', 1, o.summary, 'Summary (counts, %)')}</div></div>
+      </div>`;
+  },
+  readOptions(root) {
+    const all = n => [...root.querySelectorAll(`input[data-tx="${n}"]`)].filter(x => x.checked).map(x => x.value);
+    const one = n => { const x = root.querySelector(`input[data-tx="${n}"]`); return !!(x && x.checked); };
+    const o = { classes: all('classes'), statuses: all('statuses').map(Number), cols: all('cols'), sort: root.querySelector('select[data-tx="sort"]').value, xlsx: one('xlsx'), png: one('png'), summary: one('summary') };
+    Settings.set('exportTable', o); return o;
+  },
+  num(f) { return f.kind === 'road' ? (f.code || '?') : (f.num != null ? f.num : '?'); },
+  /** rows per class: [{ kind, label, cols:[{key,label}], rows:[{ no, st, cells:{} }] }] */
+  build(o) {
+    const coll = new Intl.Collator('en', { numeric: true }), rank = s => ST_ORDER.indexOf(s);
+    const out = [];
+    for (const [kind, label] of this.CLASSES) {
+      if (!o.classes.includes(kind)) continue;
+      const cols = this.COLS.filter(([k]) => o.cols.includes(k) && (k !== 'host' || kind === 'tech' || kind === 'room') && (k !== 'group' || kind === 'building' || kind === 'area'))
+        .map(([k, l]) => ({ key: k, label: k === 'len' ? (kind === 'road' ? 'Length (m)' : 'Area (m²)') : k === 'group' && kind === 'area' ? 'Type' : l }));
+      const rows = Feat.list(kind).filter(f => o.statuses.includes(clamp(f.status | 0, 0, 4))).map(f => {
+        const st = clamp(f.status | 0, 0, 4), last = (f.hist || []).filter(x => x.s === st).pop(), host = Feat.host(f);
+        return { no: this.num(f), st, cells: {
+          name: f.name || '', group: kind === 'area' ? ((AREA_TYPES[f.atype] || {}).label || '') : (f.group || ''), host: host ? host.num : '',
+          len: kind === 'road' ? Math.round(lineLen(f.ll) * 10) / 10 : Math.round(polyArea(f.ll) * 10) / 10,
+          changed: last ? fmtDT(last.t) : '', photos: (f.photos || []).length, note: (f.note || '').replace(/\s+/g, ' ').trim() } };
+      });
+      rows.sort((a, b) => (o.sort === 'status' ? rank(a.st) - rank(b.st) : 0) || coll.compare(String(a.no), String(b.no)));
+      out.push({ kind, label, cols, rows });
+    }
+    return out;
+  },
+  /** per class: counts of all 5 statuses (whole project, not only the listed ones) + Scanned / Modelled share */
+  summary(o) {
+    return this.CLASSES.filter(([k]) => o.classes.includes(k)).map(([kind, label]) => {
+      const c = [0, 0, 0, 0, 0]; let L = [0, 0, 0, 0, 0];
+      for (const f of Feat.list(kind)) { const st = clamp(f.status | 0, 0, 4); c[st]++; if (kind === 'road') L[st] += lineLen(f.ll); }
+      const v = kind === 'road' ? L : c, den = v[1] + v[2] + v[3];
+      return { kind, label, c, n: c.reduce((a, b) => a + b, 0), ex: den ? (v[2] + v[3]) / den : null, dn: den ? v[3] / den : null };
+    });
+  },
+  async run(o, prog) {
+    const res = [], sets = this.build(o), sum = o.summary ? this.summary(o) : null, base = Exporter.base();
+    if (!sets.length) throw new Error('Select at least one class for the table.');
+    if (!o.statuses.length) throw new Error('Select at least one status for the table.');
+    if (o.xlsx) { prog && prog.set(20, 'Excel table'); res.push({ blob: await this.xlsx(sets, sum), name: base + '_status_table.xlsx' }); }
+    if (o.png) { prog && prog.set(60, 'Table image'); res.push({ blob: await this.png(sets, sum), name: base + '_status_table.png' }); }
+    return res;
+  },
+
+  /* ---------- Excel ---------- */
+  xesc(v) { return String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''); },
+  col(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; },
+  /* style ids (cellXfs): 0 default, 1 header, 2 text, 3 number, 4..8 status 0..4, 9 percent, 10 bold text, 11 title */
+  styles() {
+    const fill = c => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c.slice(1).toUpperCase()}"/><bgColor indexed="64"/></patternFill></fill>`;
+    const stFill = ['#D32F2F', '#FDD835', '#A5D6A7', '#1B5E20', '#FFFFFF'];
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts>
+<fills count="${2 + 1 + 5}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('#37474F')}${stFill.map(fill).join('')}</fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBDBDBD"/></left><right style="thin"><color rgb="FFBDBDBD"/></right><top style="thin"><color rgb="FFBDBDBD"/></top><bottom style="thin"><color rgb="FFBDBDBD"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="12">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment horizontal="left" vertical="center"/></xf>
+${[0, 1, 2, 3, 4].map(i => `<xf numFmtId="0" fontId="${i === 0 || i === 3 ? 1 : 2}" fillId="${3 + i}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>`).join('\n')}
+<xf numFmtId="9" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  },
+  /** rows: arrays of {v, s} (v number -> numeric cell, string -> inline string, null -> empty); opts: {widths, freeze, filter} */
+  sheet(rows, o) {
+    const xr = rows.map((r, ri) => `<row r="${ri + 1}"${o.heights && o.heights[ri] ? ` ht="${o.heights[ri]}" customHeight="1"` : ''}>` + r.map((c, ci) => {
+      if (!c) return ''; const ref = this.col(ci) + (ri + 1), st = c.s ? ` s="${c.s}"` : '';
+      if (c.v == null || c.v === '') return `<c r="${ref}"${st}/>`;
+      if (typeof c.v === 'number' && isFinite(c.v)) return `<c r="${ref}"${st}><v>${c.v}</v></c>`;
+      return `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${this.xesc(c.v)}</t></is></c>`;
+    }).join('') + '</row>').join('');
+    const ncol = Math.max(1, ...rows.map(r => r.length)), fr = o.freeze || 0;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0">${fr ? `<pane ySplit="${fr}" topLeftCell="A${fr + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="18"/>
+<cols>${(o.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${xr}</sheetData>${o.filter && rows.length > fr ? `<autoFilter ref="A${fr}:${this.col(ncol - 1)}${rows.length}"/>` : ''}
+<pageSetup paperSize="9" orientation="${o.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+  },
+  sheetName(n, used) { let b = n.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31) || 'Sheet', x = b, i = 2; while (used.has(x.toLowerCase())) x = b.slice(0, 28) + ' ' + i++; used.add(x.toLowerCase()); return x; },
+  async xlsx(sets, sum) {
+    const sheets = [], used = new Set();
+    if (sum) {
+      const hd = ['Class', ...ST_ORDER.map(i => ST_LABELS[i]), 'Total', 'Scanned %', 'Modelled %'].map(v => ({ v, s: 1 }));
+      const rows = [[{ v: (Settings.v.projectName || 'Project') + ' – status summary', s: 11 }], [{ v: 'Exported ' + fmtDT(new Date().toISOString()), s: 0 }], [], hd];
+      for (const r of sum) rows.push([{ v: r.label, s: 10 }, ...ST_ORDER.map(i => ({ v: r.c[i], s: 3 })), { v: r.n, s: 10 }, { v: r.ex == null ? '–' : r.ex, s: r.ex == null ? 3 : 9 }, { v: r.dn == null ? '–' : r.dn, s: r.dn == null ? 3 : 9 }]);
+      rows.push([], [{ v: 'Scanned % = (Scan Completed + Modelled) ÷ (To Be Scanned + Scan Completed + Modelled)', s: 0 }], [{ v: 'Modelled % = Modelled ÷ the same. Don’t Scan and Building are left out. Paths by length.', s: 0 }]);
+      sheets.push({ name: this.sheetName('Summary', used), xml: this.sheet(rows, { widths: [20, 12, 12, 15, 16, 12, 9, 12, 12], landscape: true }) });
+    }
+    for (const set of sets) {
+      const hd = [{ v: set.kind === 'road' ? 'Code' : 'No', s: 1 }, { v: 'Status', s: 1 }, ...set.cols.map(c => ({ v: c.label, s: 1 }))];
+      const rows = [hd, ...set.rows.map(r => [{ v: typeof r.no === 'number' ? r.no : String(r.no), s: 3 }, { v: ST_LABELS[r.st], s: 4 + r.st },
+        ...set.cols.map(c => { const v = r.cells[c.key]; return { v: v === '' || v == null ? null : v, s: typeof v === 'number' ? 3 : 2 }; })])];
+      const W = { name: 30, group: 18, host: 12, len: 14, changed: 17, photos: 8, note: 40 };
+      sheets.push({ name: this.sheetName(set.label, used), xml: this.sheet(rows, { widths: [10, 17, ...set.cols.map(c => W[c.key] || 14)], freeze: 1, filter: true }) });
+    }
+    const zip = new JSZip();
+    zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}
+<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`);
+    zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
+    zip.file('docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${this.xesc((Settings.v.projectName || 'Project') + ' status table')}</dc:title><dc:creator>${this.xesc(APP.name)}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</dcterms:created></cp:coreProperties>`);
+    zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${sheets.map((sh, i) => `<sheet name="${this.xesc(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>
+</workbook>`);
+    zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+    zip.file('xl/styles.xml', this.styles());
+    sheets.forEach((sh, i) => zip.file(`xl/worksheets/sheet${i + 1}.xml`, sh.xml));
+    return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  },
+
+  /* ---------- PNG ---------- */
+  async png(sets, sum) {
+    const k = 2, F = (px, w) => MapExport.font(px * k, w), RH = 30 * k, PAD = 28 * k, GAP = 26 * k;
+    const meas = document.createElement('canvas').getContext('2d');
+    const tw = (t, f) => { meas.font = f; return meas.measureText(String(t)).width; };
+    // column widths (same for every block, from the widest content)
+    const allCols = [], seen = new Set(); for (const st of sets) for (const c of st.cols) if (!seen.has(c.key)) { seen.add(c.key); allCols.push(c); }
+    const cap = { name: 260, group: 140, host: 90, len: 100, changed: 140, photos: 60, note: 260 };
+    const wNo = Math.max(tw('No', F(13, 800)), ...sets.flatMap(st => st.rows.map(r => tw(r.no, F(13, 800))))) + 20 * k;
+    const wSt = Math.max(...ST_LABELS.map(l => tw(l, F(12.5, 800)))) + 40 * k;
+    const wC = allCols.map(c => Math.min(cap[c.key] * k, Math.max(...sets.flatMap(st => st.cols.filter(q => q.key === c.key).map(q => tw(q.label, F(12, 800)))), ...sets.flatMap(st => st.rows.map(r => tw(r.cells[c.key] ?? '', F(12.5, 600)))))) + 18 * k);
+    const BW = wNo + wSt + wC.reduce((a, b) => a + b, 0);
+    // lines: section title, header, data rows
+    const lines = []; for (const st of sets) { lines.push({ t: 'sec', st }); lines.push({ t: 'hd', st }); if (!st.rows.length) lines.push({ t: 'empty', st }); for (const r of st.rows) lines.push({ t: 'row', st, r }); }
+    // number of side-by-side blocks: aim for a roughly A4-portrait page
+    const headH = (sum ? 86 + 34 * sum.length + 24 : 70) * k;
+    let nb = 1; for (let b = 1; b <= 4; b++) { const hgt = headH + Math.ceil(lines.length / b) * RH + PAD * 2; nb = b; if (hgt <= (BW * b + GAP * (b - 1) + PAD * 2) * 1.5) break; }
+    const per = Math.ceil(lines.length / nb), blocks = [];
+    for (let i = 0; i < lines.length; i += per) {
+      const chunk = lines.slice(i, i + per);
+      if (chunk[0].t === 'row' || chunk[0].t === 'empty') chunk.unshift({ t: 'hd', st: chunk[0].st, cont: true }, ); // repeat header in a new block
+      blocks.push(chunk);
+    }
+    const sumW = sum ? (210 + 5 * 92 + 3 * 92) * k : 0;
+    const W = Math.round(Math.max(BW * blocks.length + GAP * (blocks.length - 1), sumW, 900 * k) + PAD * 2);
+    const H = Math.round(headH + Math.max(...blocks.map(b => b.length)) * RH + PAD * 2 + 30 * k);
+    if (W * H > 16777216 * 1.9) throw new Error('The table is too large for one image; choose fewer classes or statuses.');
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.textBaseline = 'middle';
+    let y = PAD;
+    x.fillStyle = '#111'; x.font = F(24, 900); x.fillText((Settings.v.projectName || 'Project') + ' – status table', PAD, y + 14 * k);
+    x.fillStyle = '#555'; x.font = F(13, 600); x.textAlign = 'right'; x.fillText(MapExport.dateText ? MapExport.dateText() : fmtDT(new Date().toISOString()), W - PAD, y + 14 * k); x.textAlign = 'left';
+    y += 44 * k;
+    const dot = (cx, cy, s, r = 7 * k) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fillStyle = SC[s]; x.fill(); x.lineWidth = 1.3 * k; x.strokeStyle = SCD[s]; x.stroke(); };
+    if (sum) {
+      const cw = 92 * k, x0 = PAD + 210 * k;
+      x.font = F(11.5, 800); x.fillStyle = '#555';
+      ST_ORDER.forEach((s, j) => { const cx = x0 + j * cw; dot(cx + 8 * k, y + 10 * k, s, 6 * k); x.fillStyle = '#555'; x.fillText(this.short(s), cx + 20 * k, y + 10 * k); });
+      ['Total', 'Scanned %', 'Modelled %'].forEach((t, j) => x.fillText(t, x0 + (5 + j) * cw, y + 10 * k));
+      y += 26 * k;
+      for (const r of sum) {
+        x.fillStyle = '#f3f3f3'; x.fillRect(PAD, y, x0 + 8 * cw - PAD, 30 * k);
+        x.fillStyle = '#111'; x.font = F(13.5, 850); x.fillText(r.label, PAD + 8 * k, y + 15 * k);
+        x.font = F(14, 800); ST_ORDER.forEach((s, j) => x.fillText(String(r.c[s]), x0 + j * cw + 20 * k, y + 15 * k));
+        x.fillText(String(r.n), x0 + 5 * cw, y + 15 * k); x.fillText(r.ex == null ? '–' : pct(r.ex), x0 + 6 * cw, y + 15 * k); x.fillText(r.dn == null ? '–' : pct(r.dn), x0 + 7 * cw, y + 15 * k);
+        y += 34 * k;
+      }
+      y += 14 * k;
+    }
+    const top = y;
+    blocks.forEach((blk, bi) => {
+      const bx = PAD + bi * (BW + GAP); let yy = top;
+      for (const ln of blk) {
+        const st = ln.st, colsHere = allCols.map((cc, j) => ({ cc, w: wC[j], on: st.cols.some(q => q.key === cc.key) }));
+        if (ln.t === 'sec') { x.fillStyle = '#111'; x.font = F(15, 900); x.fillText(`${st.label} (${st.rows.length})`, bx, yy + RH / 2 + 2 * k); }
+        else if (ln.t === 'hd') {
+          x.fillStyle = '#37474f'; x.fillRect(bx, yy + 2 * k, BW, RH - 4 * k); x.fillStyle = '#fff'; x.font = F(12, 800);
+          let cx = bx + 8 * k; x.fillText(st.kind === 'road' ? 'Code' : 'No', cx, yy + RH / 2); cx = bx + wNo + 8 * k; x.fillText('Status' + (ln.cont ? ' (cont.)' : ''), cx, yy + RH / 2); cx = bx + wNo + wSt;
+          for (const q of colsHere) { if (q.on) x.fillText(this.fit(x, st.cols.find(c2 => c2.key === q.cc.key).label, q.w - 14 * k), cx + 8 * k, yy + RH / 2); cx += q.w; }
+        } else if (ln.t === 'empty') { x.fillStyle = '#777'; x.font = F(12.5, 600); x.fillText('— none —', bx + 8 * k, yy + RH / 2); }
+        else {
+          const r = ln.r, idx = st.rows.indexOf(r);
+          if (idx % 2) { x.fillStyle = '#f5f5f5'; x.fillRect(bx, yy, BW, RH); }
+          x.fillStyle = '#111'; x.font = F(13, 800); x.fillText(String(r.no), bx + 8 * k, yy + RH / 2);
+          const px = bx + wNo + 4 * k, pw = wSt - 10 * k, ph = RH - 8 * k;
+          MapExport.rrect(x, px, yy + 4 * k, pw, ph, ph / 2); x.fillStyle = SC[r.st]; x.globalAlpha = r.st === 4 ? 1 : 0.9; x.fill(); x.globalAlpha = 1; x.lineWidth = 1.2 * k; x.strokeStyle = SCD[r.st]; x.stroke();
+          x.fillStyle = r.st === 0 || r.st === 3 ? '#fff' : '#111'; x.font = F(12.5, 800); x.fillText(ST_LABELS[r.st], px + 12 * k, yy + RH / 2);
+          let cx = bx + wNo + wSt; x.font = F(12.5, 600); x.fillStyle = '#222';
+          for (const q of colsHere) { if (q.on) { const v = r.cells[q.cc.key]; x.fillText(this.fit(x, v == null ? '' : String(v), q.w - 14 * k), cx + 8 * k, yy + RH / 2); } cx += q.w; }
+          x.strokeStyle = '#e0e0e0'; x.lineWidth = 1; x.beginPath(); x.moveTo(bx, yy + RH - 0.5); x.lineTo(bx + BW, yy + RH - 0.5); x.stroke();
+        }
+        yy += RH;
+      }
+    });
+    x.fillStyle = '#888'; x.font = F(11, 600); x.fillText(`${APP.name} ${APP.version}`, PAD, H - PAD / 2 - 6 * k);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png')); c.width = c.height = 0;
+    if (!blob) throw new Error('Could not create the table image (out of memory?).');
+    return blob;
+  },
+  short(s) { return ["Don't scan", 'To scan', 'Scanned', 'Modelled', 'Building'][s]; },
+  fit(ctx, t, w) { t = String(t); if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+};
+
 const Exporter = {
   avgFields(p) {
     const a = p.averaging;
@@ -7271,7 +7701,7 @@ const Exporter = {
   },
   base() { return safeName(Settings.v.projectName, 'Project') + '_' + stampYMDHM(); },
   /* ---- buildings / paths (Progress Track features), same conventions as the points ---- */
-  PATTERN_LABEL: { solid: 'solid', cross: 'cross-hatched', dots: 'dotted', lines: 'horizontal lines' },
+  PATTERN_LABEL: { solid: 'solid', cross: 'cross-hatched', dots: 'dotted', lines: 'horizontal lines', diag: 'diagonal lines', grid: 'grid' },
   featKinds: [['building', 'buildings'], ['road', 'paths'], ['area', 'areas'], ['tech', 'technical_areas'], ['room', 'rooms']],
   featDir(kind) { return (this.featKinds.find(k => k[0] === kind) || [, 'buildings'])[1]; },
   /** File names of feature photos: B012_1.jpg (building 12), P05_1.jpg (path P05), A90_1.jpg (area 90). */
@@ -7486,9 +7916,9 @@ const Exporter = {
       `  Buildings: ${Feat.list('building').length} (${ST.building.map((l, i) => l + ' ' + Feat.list('building').filter(f => (f.status | 0) === i).length).join(', ')})`,
       `  Paths:     ${Feat.list('road').length} (${ST.road.map((l, i) => l + ' ' + Feat.list('road').filter(f => (f.status | 0) === i).length).join(', ')}), total ${fmtLen(Feat.list('road').reduce((s, f) => s + lineLen(f.ll), 0))}`,
       '  Geometry from the PDF layout plan' + (GEO.src ? ' (' + GEO.src + ')' : '') + ', aligned to the satellite image / orthophoto in the app.',
-      '  status: 0 = ' + ST.building[0] + ', 1 = ' + ST.building[1] + ', 2 = ' + ST.building[2] + ' (paths: ' + ST.road.join(' / ') + ').',
+      '  status: ' + ST_ALL.map(i => i + ' = ' + ST_LABELS[i]).join(', ') + ' (buildings, areas, technical areas, rooms and paths). Files from the earlier 3-class version: 0 red, 1 yellow, 2 green.',
       '  ref_lat/ref_lon: centroid (buildings) or midpoint (paths) in WGS84; easting/northing of that point in the CRS above.',
-      '  pattern: fill pattern chosen in the app (solid, cross, dots, lines).',
+      '  pattern: fill pattern chosen in the app (solid, cross, dots, lines, diag, grid).',
       '',
       'POINT TYPES AND PHOTO NAMING',
       '  tGCP    (temporary GCP): {POINTNO}_close.jpg + {POINTNO}_wide.jpg - required',
@@ -7668,10 +8098,13 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
         <label class="fld"><span>Data credit line (under the scale bar, empty = none)</span><input type="text" id="exImgCredit" maxlength="160"></label>
         <p class="hint">Labels go inside a polygon when they fit, otherwise next to it with a thin leader line, never on top of another label or polygon.</p>
       </div>
+      <label class="check"><input type="checkbox" id="exTbl"> 6. Status table (Excel + image) <span class="hint">(number, name and status of buildings, technical areas…: what is still to be scanned, what is done)</span></label>
+      <div id="exTblOpt" style="margin-left:34px" hidden>${TableExport.optionsHtml()}</div>
       ${size > 300 * 1048576 ? '<div class="note-box warn">Large project: building a ZIP needs a lot of memory on tablets. If it fails, export photos separately.</div>' : ''}
       <h3>Results</h3><div class="list" id="exRes"><div class="hint">Nothing exported yet.</div></div>`;
     const ph = $('#exPh', body); ph.addEventListener('change', () => { $('#exPhOpt', body).hidden = !ph.checked; });
     const im = $('#exImg', body); im.addEventListener('change', () => { $('#exImgOpt', body).hidden = !im.checked; });
+    const tb = $('#exTbl', body); tb.addEventListener('change', () => { $('#exTblOpt', body).hidden = !tb.checked; });
     { const v = Settings.v.exportImg || {}; $('#exImgSize', body).value = v.size || 'uhd'; $('#exImgOri', body).value = v.orient || 'portrait'; $('#exImgExt', body).value = v.extent || 'view';
       $('#exImgLblSize', body).value = v.lblSize || 'small'; $('#exImgLogo', body).value = v.logoBg || 'white'; $('#exImgCredit', body).value = v.credit != null ? v.credit : MapExport.defaultCredit(); }
     const res = $('#exRes', body);
@@ -7684,9 +8117,15 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
       if (auto) downloadBlob(blob, name);
     };
     UI.modal({ title: 'Save / Export', wide: true, body, buttons: [{ label: 'Backup / restore…', cls: 'ghost', onClick: () => { setTimeout(() => DataUI.open(), 0); } }, { label: 'Close' }, { label: 'Export selected', cls: 'primary', onClick: async () => {
-      const want = { geo: $('#exGeo', body).checked, zip: $('#exZip', body).checked, ph: ph.checked, html: $('#exHtml', body).checked, img: im.checked };
-      if (!want.geo && !want.zip && !want.ph && !want.html && !want.img) { UI.toast('Select at least one export.', { type: 'warn' }); return false; }
-      if (!want.img && !rows.length && !Feat.list().some(f => f.kind !== 'boundary')) { UI.toast('There is nothing to export yet.', { type: 'warn' }); return false; }
+      const want = { geo: $('#exGeo', body).checked, zip: $('#exZip', body).checked, ph: ph.checked, html: $('#exHtml', body).checked, img: im.checked, tbl: tb.checked };
+      if (!want.geo && !want.zip && !want.ph && !want.html && !want.img && !want.tbl) { UI.toast('Select at least one export.', { type: 'warn' }); return false; }
+      let tOpt = null;
+      if (want.tbl) {
+        tOpt = TableExport.readOptions($('#exTblOpt', body));
+        if (!tOpt.xlsx && !tOpt.png) { UI.toast('Status table: tick Excel and/or Image.', { type: 'warn' }); return false; }
+        if (!tOpt.classes.length || !tOpt.statuses.length) { UI.toast('Status table: tick at least one class and one status.', { type: 'warn' }); return false; }
+      }
+      if (!want.img && !want.tbl && !rows.length && !Feat.list().some(f => f.kind !== 'boundary')) { UI.toast('There is nothing to export yet.', { type: 'warn' }); return false; }
       // The folder picker must be opened directly from the tap:
       let dir = null;
       if (want.ph && hasDir) { try { dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'recon-export' }); } catch (e) { if (e.name === 'AbortError') return false; UI.toast('Folder access failed: ' + errMsg(e), { type: 'error' }); return false; } }
@@ -7717,6 +8156,7 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
           if (!r.logo) UI.toast(`Logo not found: put "${MapExport.LOGO_URL}" in the same folder as index.html.`, { type: 'warn', timeout: 8000 });
           if (r.tainted) UI.toast(`${r.tainted} base-map tile(s) could not be used in the image (server does not allow it). Download the area for offline use first.`, { type: 'warn', timeout: 9000 });
         }
+        if (want.tbl) { for (const r of await TableExport.run(tOpt, prog)) { addResult(r.blob, r.name); await sleep(400); } }
         prog.close(); UI.toast('Export finished.', { type: 'ok' });
       } catch (e) { prog.close(); if (e.name !== 'AbortError') UI.toast('Export failed: ' + errMsg(e), { type: 'error', timeout: 10000 }); else UI.toast('Export cancelled.'); }
       return false;
@@ -8038,7 +8478,7 @@ const MapUI = {
     this.clearTempPin();
     const icon = L.divIcon({ className: 'mk-wrap tmp-pin', iconSize: [30, 40], iconAnchor: [15, 39], popupAnchor: [0, -36],
       html: '<svg viewBox="0 0 30 40" width="30" height="40"><path d="M15 39S2 23.5 2 14a13 13 0 0 1 26 0c0 9.5-13 25-13 25Z" fill="#ff6f00" stroke="#fff" stroke-width="2.5"/><circle cx="15" cy="14" r="4.5" fill="#fff"/></svg>' });
-    const m = L.marker([lat, lon], { icon, zIndexOffset: 2000, draggable: !!opts.draggable, autoPan: true }).addTo(this.map);
+    const m = L.marker([lat, lon], { icon, zIndexOffset: 2000, draggable: !!opts.draggable, autoPan: false }).addTo(this.map);
     let source = opts.source || 'typed';
     const content = () => {
       const ll = m.getLatLng(), f = CRS.format(ll.lat, ll.lng);
@@ -8487,25 +8927,11 @@ const SettingsUI = {
       <div class="grid2">
         <label class="fld"><span>Theme</span><select id="sTheme"><option value="light">Light (best in sunlight)</option><option value="dark">Dark</option><option value="auto">Follow system</option></select></label>
       </div>
-      <div class="fld"><span>Progress card (top left): classes shown and counted</span>
-        <div class="row" id="sHudKinds">
-          <label class="check"><input type="checkbox" value="building"> Buildings</label>
-          <label class="check"><input type="checkbox" value="road"> Paths</label>
-          <label class="check"><input type="checkbox" value="tech"> Technical areas</label>
-        </div></div>
       <label class="check"><input type="checkbox" id="sLabels"> Show building / path labels on the map (zoom 18+)</label>
       <label class="fld"><span>Label text</span><select id="sLabelMode"><option value="num">Number only</option><option value="name">Name and number</option></select></label>
       <label class="check"><input type="checkbox" id="sMask"> Darken outside the work area</label>
       <label class="check"><input type="checkbox" id="sPin"> Mark the given hotel coordinate</label>
-      <h3>Progress weights</h3>
-      <div class="grid3">
-        <label class="fld"><span>Buildings %</span><input type="number" id="sWb" min="0" max="100" step="5"></label>
-        <label class="fld"><span>Paths %</span><input type="number" id="sWr" min="0" max="100" step="5"></label>
-        <label class="fld"><span>Areas %</span><input type="number" id="sWa" min="0" max="100" step="5"></label>
-        <label class="fld"><span>Technical areas %</span><input type="number" id="sWt" min="0" max="100" step="5"></label>
-        <label class="fld"><span>Rooms %</span><input type="number" id="sWm" min="0" max="100" step="5"></label>
-      </div>
-      <p class="hint">The overall surveyed and modelled percentages on the progress card use the classes ticked above, with these weights (they need not add up to 100; 0 = left out, unless all ticked classes are 0).</p>
+      <p class="hint">Progress card (top left): rows shown, classes counted and weights are set with ⚙ on the card itself.</p>
       <h3>Points &amp; export</h3>
       <div class="grid2">
         <label class="fld"><span>Project name (export file names)</span><input type="text" id="sProj" autocomplete="off"></label>
@@ -8519,7 +8945,7 @@ const SettingsUI = {
       <div class="grid3">
         <label class="fld"><span>Photo EXIF position</span><select id="sExif"><option value="point">Point coordinates</option><option value="device">Device GPS at capture</option></select></label>
         <label class="fld"><span>Magnetic declination (°)</span><input type="number" id="sDecl" step="0.1"></label>
-        <label class="fld"><span>Photo long edge (px)</span><select id="sPhEdge"><option value="2048">2048</option><option value="3000">3000</option><option value="4000">4000</option><option value="0">Original</option></select></label>
+        <label class="fld"><span>Photo long edge (px)</span><select id="sPhEdge"><option value="2000">2000 (2000 × 1500)</option><option value="3000">3000</option><option value="4000">4000</option><option value="0">Original</option></select></label>
       </div>
       <div class="grid3">
         <label class="fld"><span>tGCP prefix</span><input type="text" id="sPfT" class="mono"></label>
@@ -8541,9 +8967,7 @@ const SettingsUI = {
       <p><b>${esc(APP.name)}</b> v${esc(APP.version)} · field survey progress tracking for TUI Magic Life Masmavi.<br>
       <span class="hint">Single file, works offline. Libraries: Leaflet 1.9.4 (BSD-2), proj4js (MIT), pdf.js 6.5 (Apache-2.0, PDF site plans), JSZip (MIT), piexifjs (MIT), geotiff.js (MIT). Points, camera, GPS averaging, GeoJSON import, rasters and the export package: from Field Recon Sketch by Batuhan Alkaya (github.com/sphericly). Maps: © Esri and its data providers (World Imagery), © OpenStreetMap contributors. The initial geometry was extracted automatically from the hotel layout plan and must be verified in the field.</span></p>` });
     const $b = s => $(s, body);
-    $$('#sHudKinds input', body).forEach(cb => { cb.checked = Progress.kinds().includes(cb.value); cb.onchange = () => { if (cb.checked) { const wk = { building: 'b', road: 'r', tech: 't' }[cb.value], inp = $b({ b: '#sWb', r: '#sWr', t: '#sWt' }[wk]); if (!(v.weights[wk] > 0)) { v.weights[wk] = 20; if (inp) inp.value = 20; } } Settings.set('hudKinds', $$('#sHudKinds input', body).filter(x => x.checked).map(x => x.value)); Progress.render(); }; });
     $b('#sTheme').value = v.theme; $b('#sLabels').checked = v.labels; $b('#sMask').checked = v.mask; $b('#sPin').checked = v.hotelPin;
-    $b('#sWb').value = v.weights.b; $b('#sWr').value = v.weights.r; $b('#sWa').value = v.weights.a; $b('#sWt').value = v.weights.t || 0; $b('#sWm').value = v.weights.m || 0;
     $b('#sGps').checked = v.gpsOnStart; $b('#sWake').checked = v.wake; $b('#sCache').checked = v.autoCache;
     $b('#sProj').value = v.projectName; $b('#sGeoF').value = v.geoFormat; $b('#sAvg').value = v.avgSeconds; $b('#sAcc').value = v.accThreshold;
     $b('#sExif').value = v.exifSource; $b('#sDecl').value = v.declination; $b('#sPhEdge').value = String(v.photoMaxEdge); $b('#sDrag').checked = !!v.allowDrag;
@@ -8565,7 +8989,6 @@ const SettingsUI = {
     $b('#sLabelMode').value = v.labelMode === 'name' ? 'name' : 'num'; $b('#sLabelMode').onchange = e => Feat.setLabelMode(e.target.value);
     $b('#sMask').onchange = e => { const m = MapUI.map; e.target.checked ? Feat.mask.addTo(m) : m.removeLayer(Feat.mask); };
     $b('#sPin').onchange = e => { const m = MapUI.map; e.target.checked ? MapUI.hotelPin.addTo(m) : m.removeLayer(MapUI.hotelPin); };
-    for (const [id, k] of [['#sWb', 'b'], ['#sWr', 'r'], ['#sWa', 'a'], ['#sWt', 't'], ['#sWm', 'm']]) $b(id).onchange = e => { const n = clamp(Math.round(+e.target.value || 0), 0, 100); e.target.value = n; v.weights[k] = n; Settings.save(); Progress.render(); };
     $b('#sGps').onchange = e => { Settings.set('gpsOnStart', e.target.checked); if (e.target.checked) GPS.start(); };
     $b('#sWake').onchange = e => { Settings.set('wake', e.target.checked); e.target.checked ? Wake.on(true) : Wake.off(); };
     $b('#sCache').onchange = e => Settings.set('autoCache', e.target.checked);
@@ -8612,14 +9035,11 @@ const AddMenu = {
       item('⬠ Draw building', 'Unnumbered building: a new number is assigned automatically', () => Draw.start('building'), 'primary'),
       item('▣ Draw technical area', 'Blue, inside a building (plant room, shaft…): numbered T01, T02…', () => Draw.start('tech')),
       item('▢ Draw room', 'Purple, inside a building (sample rooms to scan): numbered R01, R02…', () => Draw.start('room')),
-      item('〰 Draw path / walkway', 'Ends snap to existing path ends', () => Draw.start('road')),
+      item('〰 Draw paths / walkways', 'Continuous: every tap starts a new path segment from the last point · ⤫ lifts the pen · ✔ Done ends', () => Draw.start('road')),
       item('◆ Add point', 'tGCP, manhole, GCP or other point: crosshair, GPS (averaged) or typed coordinates', () => AddFlow.open()),
       item('⇪ Import buildings / paths', 'Export ZIP or .geojson (from this app on a PC, QGIS …): updates matching features, adds new ones', () => FeatImport.pick()),
       item('⇪ Import GeoJSON (points)', 'Points from a .geojson file into a point category', () => GeoImport.open()),
-      item('▧ Orthophoto / own raster', 'GeoTIFF / COG, or image + world file, as map background', () => Rasters.open()),
-      item('▤ PDF site plan', 'Open a PDF drawing on the map, or import a placement file', () => Sheets.openManager()),
-      Feat.boundary() ? item('▭ Redraw boundary', 'Trace the work-area boundary on the satellite image', () => { const b = Feat.boundary(); if (b) Draw.start('boundary', b.id); })
-        : item('▭ Draw boundary', 'Trace the work-area boundary on the satellite image', () => Draw.start('boundary')));
+      h('p', { class: 'hint', style: 'margin:4px 2px 0' }, 'Orthophotos and PDF site plans: Layers button (top left) → + Add orthophoto / + Add PDF plan.'));
     m = UI.modal({ title: 'Add', body, buttons: [{ label: 'Cancel' }] });
   }
 };
@@ -8719,6 +9139,7 @@ function bindUI() {
     if (!$('#camera').hidden) return Camera.close(null);
     if (SheetEdit.it) return SheetEdit.pick ? SheetEdit.setPick(null) : SheetEdit.close();
     if (State.placing) return Place.stop();
+    if (Mode.cur === 'draw' && Draw.d && Draw.d.chain) { if (!Draw.lift()) Draw.chainDone(); return; }
     if (Mode.cur) return Mode.clear();
     if (PPanel.id) return PPanel.close();
     if (Panel.cur) Panel.close();
